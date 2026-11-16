@@ -274,31 +274,30 @@
                                 <!-- Aksi -->
                                 <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                     <div class="flex items-center justify-center gap-1.5">
-                                        <!-- Tombol Lihat Foto & Detail -->
+                                        <!-- Tombol Detail -->
                                         <button type="button" 
                                                 @click="openDetailModal(item)" 
-                                                class="px-3 py-1.5 bg-[#1d4ed8] hover:bg-blue-800 text-white font-bold text-[11px] rounded-lg shadow-2xs transition inline-flex items-center gap-1">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                            </svg>
-                                            <span>Lihat Foto & Detail</span>
+                                                title="Lihat Foto & Detail"
+                                                class="border border-indigo-200 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
+                                            Detail
                                         </button>
 
-                                        <!-- Edit -->
+                                        <!-- Tombol Edit -->
                                         <button type="button" 
                                                 @click="openEditModal(item)"
-                                                class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition" 
-                                                title="Edit Data">
-                                            ✏️
+                                                title="Edit Data"
+                                                class="border border-blue-200 text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
+                                            Edit
                                         </button>
 
-                                        <!-- Hapus -->
+                                        <!-- Tombol Hapus -->
                                         <form :action="'{{ url('admin/kk') }}/' + item.id" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data KK ini? Seluruh berkas foto terkait akan dihapus.');" class="inline">
                                             @csrf
                                             @method('DELETE')
-                                            <button type="submit" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center transition" title="Hapus Data">
-                                                🗑️
+                                            <button type="submit" 
+                                                    class="border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer" 
+                                                    title="Hapus Data">
+                                                Hapus
                                             </button>
                                         </form>
                                     </div>

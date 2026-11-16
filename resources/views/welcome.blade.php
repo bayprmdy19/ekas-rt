@@ -204,7 +204,7 @@
                     @endif
 
                     <!-- Form Terhubung ke Route layanan.warga -->
-                    <form action="{{ route('layanan.warga') }}" method="POST" class="space-y-5" x-data="{ submitting: false, kategoriLayanan: '{{ old('kategori_layanan', '') }}' }" @submit="submitting = true">
+                    <form action="{{ route('layanan.warga') }}" method="POST" enctype="multipart/form-data" class="space-y-5" x-data="{ submitting: false, kategoriLayanan: '{{ old('kategori_layanan', '') }}' }" @submit="submitting = true">
                         @csrf
 
                         <!-- Pilihan Jenis Layanan (Kategori Utama) -->
@@ -301,6 +301,22 @@
                         <div x-show="kategoriLayanan !== 'Lain-lain'">
                             <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Deskripsi Laporan / Keperluan <span class="text-rose-500">*</span></label>
                             <textarea name="deskripsi" :required="kategoriLayanan !== 'Lain-lain'" rows="4" placeholder="Tuliskan situasi atau detail pengajuan Anda secara jelas agar pengurus RT bisa membantu dengan lebih tepat." class="w-full text-xs rounded-2xl border-slate-200 p-3.5 focus:border-blue-600 focus:ring-blue-600 bg-slate-50">{{ old('deskripsi') }}</textarea>
+                        </div>
+
+                        <!-- Upload Foto Bukti Lampiran (Opsional) -->
+                        <div>
+                            <label for="foto_lampiran" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                                Foto Lampiran
+                            </label>
+                            <input type="file" 
+                                   name="foto_lampiran" 
+                                   id="foto_lampiran"
+                                   accept="image/png, image/jpeg, image/jpg" 
+                                   class="w-full text-xs text-slate-600 file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer bg-slate-50 rounded-2xl border border-slate-200 p-2 focus:outline-hidden focus:border-blue-600">
+                            <p class="text-[11px] text-slate-400 mt-1">Opsional (Maksimal 2MB, format: JPG/PNG)</p>
+                            @error('foto_lampiran')
+                                <p class="text-rose-500 text-xs mt-1 font-medium">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <!-- Tombol Submit -->

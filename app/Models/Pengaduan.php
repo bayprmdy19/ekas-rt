@@ -23,6 +23,7 @@ class Pengaduan extends Model
         'keterangan_detail',
         'isi_laporan',
         'foto',
+        'foto_lampiran',
         'status',
         'rating',
         'ulasan_warga',
@@ -157,6 +158,15 @@ class Pengaduan extends Model
             'selesai' => 'Selesai',
             default => ucfirst($this->status),
         };
+    }
+
+    /**
+     * URL Foto Lampiran atau Foto Aduan jika tersedia di storage publik.
+     */
+    public function getFotoUrlAttribute(): ?string
+    {
+        $path = $this->foto_lampiran ?: $this->foto;
+        return $path ? asset('storage/' . $path) : null;
     }
 
     public function warga(): BelongsTo

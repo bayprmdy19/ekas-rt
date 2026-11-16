@@ -159,7 +159,15 @@
 
                                     <!-- Judul & Isi -->
                                     <td class="px-4 py-3.5 max-w-xs">
-                                        <div class="font-bold text-slate-800 line-clamp-1">{{ $item->judul_laporan }}</div>
+                                        <div class="font-bold text-slate-800 line-clamp-1 flex items-center gap-1.5">
+                                            <span>{{ $item->judul_laporan }}</span>
+                                            @if($item->foto_lampiran || $item->foto)
+                                                <a href="{{ asset('storage/' . ($item->foto_lampiran ?: $item->foto)) }}" target="_blank" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-50 text-sky-700 border border-sky-200 shrink-0 hover:bg-sky-100 transition" title="Lihat Foto Bukti">
+                                                    <span>📷</span>
+                                                    <span>Foto</span>
+                                                </a>
+                                            @endif
+                                        </div>
                                         <div class="text-[11px] text-slate-500 line-clamp-1 mt-0.5">{{ $item->isi_laporan }}</div>
                                     </td>
 

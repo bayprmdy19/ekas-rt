@@ -281,48 +281,39 @@
                                 <!-- Catatan -->
                                 <td class="py-3.5 px-4 text-slate-500 text-[11px]" x-text="item.catatan || '-'"></td>
 
-                                <!-- Aksi Buttons (Verifikasi, Lihat Surat, Kirim Surat, Hapus) -->
+                                <!-- Aksi Buttons (Verifikasi/Proses, Detail, Kirim Surat, Hapus) -->
                                 <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                     <div class="inline-flex items-center gap-1.5">
-                                        <!-- Tombol Verifikasi / Ubah Status (Checkmark) -->
+                                        <!-- Tombol Proses / Verifikasi Status -->
                                         <button type="button" 
                                                 @click="openStatusModal(item)"
                                                 title="Verifikasi Status Surat"
-                                                class="w-7 h-7 rounded-lg border border-slate-300 hover:border-blue-500 hover:bg-blue-50 text-slate-500 hover:text-blue-600 flex items-center justify-center transition shadow-2xs">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                            </svg>
+                                                class="border border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
+                                            Proses
                                         </button>
 
-                                        <!-- Tombol Lihat Surat / Detail Surat (Eye) -->
+                                        <!-- Tombol Detail / Lihat Surat -->
                                         <button type="button" 
                                                 @click="openDetailSuratModal(item)"
                                                 title="Lihat & Baca Dokumen Surat"
-                                                class="w-7 h-7 rounded-lg border border-slate-300 hover:border-indigo-500 hover:bg-indigo-50 text-slate-500 hover:text-indigo-600 flex items-center justify-center transition shadow-2xs">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                            </svg>
+                                                class="border border-indigo-200 text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
+                                            Detail
                                         </button>
 
-                                        <!-- Tombol Kirim Surat ke Pemohon (Paper Plane) -->
+                                        <!-- Tombol Kirim Surat ke Pemohon -->
                                         <button type="button" 
                                                 @click="openKirimModal(item)"
                                                 title="Kirim Surat ke Pemohon"
-                                                class="w-7 h-7 rounded-lg border border-slate-300 hover:border-emerald-500 hover:bg-emerald-50 text-slate-500 hover:text-emerald-600 flex items-center justify-center transition shadow-2xs">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
-                                            </svg>
+                                                class="border border-blue-200 text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
+                                            Kirim
                                         </button>
 
-                                        <!-- Tombol Hapus (Trash) -->
+                                        <!-- Tombol Hapus -->
                                         <button type="button" 
                                                 @click="openDeleteModal(item)"
                                                 title="Hapus Surat"
-                                                class="w-7 h-7 rounded-lg border border-slate-300 hover:border-rose-500 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center transition shadow-2xs">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                            </svg>
+                                                class="border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
+                                            Hapus
                                         </button>
                                     </div>
                                 </td>

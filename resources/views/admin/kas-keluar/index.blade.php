@@ -189,20 +189,16 @@
                                         <button type="button" 
                                                 @click="openEditModal(item)" 
                                                 title="Edit Transaksi"
-                                                class="w-7 h-7 rounded-lg border border-slate-300 text-slate-500 hover:text-blue-600 hover:border-blue-400 hover:bg-blue-50 flex items-center justify-center transition cursor-pointer">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                                            </svg>
+                                                class="border border-blue-200 text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
+                                            Edit
                                         </button>
 
                                         <!-- Tombol Hapus -->
                                         <button type="button" 
                                                 @click="confirmDelete(item)" 
                                                 title="Hapus Transaksi"
-                                                class="w-7 h-7 rounded-lg border border-slate-300 text-slate-500 hover:text-rose-600 hover:border-rose-400 hover:bg-rose-50 flex items-center justify-center transition cursor-pointer">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                            </svg>
+                                                class="border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
+                                            Hapus
                                         </button>
                                     </div>
                                 </td>

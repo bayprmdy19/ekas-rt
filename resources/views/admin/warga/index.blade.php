@@ -265,8 +265,15 @@
                                         <!-- Tombol Edit -->
                                         <button type="button" 
                                                 @click="openEditModal({{ json_encode($warga) }})"
-                                                class="border border-amber-200 text-amber-600 bg-amber-50/50 hover:bg-amber-100 px-3 py-1 text-xs rounded-full font-medium transition cursor-pointer">
+                                                class="border border-blue-200 text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
                                             Edit
+                                        </button>
+
+                                        <!-- Tombol Berkas -->
+                                        <button type="button" 
+                                                @click="openBerkasModal({{ $warga->id }})"
+                                                class="border border-sky-200 text-sky-700 bg-sky-50 hover:bg-sky-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
+                                            Berkas
                                         </button>
 
                                         <!-- Tombol Hapus -->
@@ -274,17 +281,10 @@
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" 
-                                                    class="border border-red-200 text-red-600 bg-red-50/50 hover:bg-red-100 px-3 py-1 text-xs rounded-full font-medium transition cursor-pointer">
+                                                    class="border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
                                                 Hapus
                                             </button>
                                         </form>
-
-                                        <!-- Tombol Berkas -->
-                                        <button type="button" 
-                                                @click="openBerkasModal({{ $warga->id }})"
-                                                class="border border-blue-200 text-blue-600 bg-blue-50/50 hover:bg-blue-100 px-3 py-1 text-xs rounded-full font-medium transition cursor-pointer">
-                                            Berkas
-                                        </button>
                                     </div>
                                 </td>
                             </tr>

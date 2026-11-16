@@ -43,7 +43,7 @@ class PengaduanController extends Controller
                     'kategori' => $item->kategori ?: 'Layanan Umum',
                     'judul' => $item->judul_laporan,
                     'isi' => $item->isi_laporan,
-                    'foto_url' => $item->foto ? asset('storage/' . $item->foto) : null,
+                    'foto_url' => $item->foto_url ?? ($item->foto ? asset('storage/' . $item->foto) : null),
                     'status' => strtolower($item->status),
                     'status_label' => $item->status_label,
                     'rating' => $item->rating,
@@ -141,7 +141,7 @@ class PengaduanController extends Controller
     }
 
     /**
-     * Menyimpan pengaduan baru (jika diinput melalui antarmuka admin).
+     * Menyimpan pengaduan baru.
      */
     public function store(Request $request)
     {
@@ -151,7 +151,15 @@ class PengaduanController extends Controller
             'kategori' => 'required|string|max:100',
             'judul_laporan' => 'required|string|max:200',
             'isi_laporan' => 'required|string',
-            'foto' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
+            'foto_lampiran' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'foto' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+        ], [
+            'foto_lampiran.image' => 'File lampiran harus berupa gambar.',
+            'foto_lampiran.mimes' => 'Format file foto harus berupa jpg, jpeg, atau png.',
+            'foto_lampiran.max' => 'Ukuran file foto maksimal 2MB (2048 KB).',
+            'foto.image' => 'File lampiran harus berupa gambar.',
+            'foto.mimes' => 'Format file foto harus berupa jpg, jpeg, atau png.',
+            'foto.max' => 'Ukuran file foto maksimal 2MB (2048 KB).',
         ]);
 
         $data = [
@@ -163,8 +171,11 @@ class PengaduanController extends Controller
             'status' => 'diterima',
         ];
 
-        if ($request->hasFile('foto')) {
-            $path = $request->file('foto')->store('pengaduan', 'public');
+        // Upload file foto lampiran jika disertakan (opsional)
+        $uploadedFile = $request->file('foto_lampiran') ?? $request->file('foto');
+        if ($uploadedFile) {
+            $path = $uploadedFile->store('pengaduan', 'public');
+            $data['foto_lampiran'] = $path;
             $data['foto'] = $path;
         }
 
@@ -199,8 +210,9 @@ class PengaduanController extends Controller
     {
         $pengaduan = Pengaduan::findOrFail($id);
 
-        if ($pengaduan->foto && Storage::disk('public')->exists($pengaduan->foto)) {
-            Storage::disk('public')->delete($pengaduan->foto);
+        $fotoToDelete = $pengaduan->foto_lampiran ?: $pengaduan->foto;
+        if ($fotoToDelete && Storage::disk('public')->exists($fotoToDelete)) {
+            Storage::disk('public')->delete($fotoToDelete);
         }
 
         $judul = $pengaduan->judul_laporan;

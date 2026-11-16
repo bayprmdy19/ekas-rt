@@ -196,21 +196,16 @@
                                             <button type="button" 
                                                     @click="openBukti(item)"
                                                     title="Lihat Bukti Bayar"
-                                                    class="w-7 h-7 rounded-lg border border-slate-200/90 text-slate-400 hover:text-blue-600 hover:border-blue-300 flex items-center justify-center transition shadow-2xs">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                                                </svg>
+                                                    class="border border-sky-200 text-sky-700 bg-sky-50 hover:bg-sky-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
+                                                Bukti
                                             </button>
 
                                             <!-- Tombol Lihat Detail -->
                                             <button type="button" 
                                                     @click="openDetail(item)"
                                                     title="Detail Pembayaran"
-                                                    class="w-7 h-7 rounded-lg border border-slate-200/90 text-slate-400 hover:text-blue-600 hover:border-blue-300 flex items-center justify-center transition shadow-2xs">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                                </svg>
+                                                    class="border border-blue-200 text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
+                                                Detail
                                             </button>
                                         </div>
                                     </td>

@@ -11,7 +11,7 @@
                 'kategori' => $item->kategori ?: 'Layanan Umum',
                 'judul' => $item->judul_laporan,
                 'isi' => $item->isi_laporan,
-                'foto_url' => $item->foto ? asset('storage/' . $item->foto) : null,
+                'foto_url' => ($item->foto_lampiran ?: $item->foto) ? asset('storage/' . ($item->foto_lampiran ?: $item->foto)) : null,
                 'status' => strtolower($item->status),
                 'status_label' => $item->status_label,
                 'rating' => $item->rating,
@@ -342,7 +342,15 @@
 
                                 <!-- Judul Pengaduan -->
                                 <td class="py-3 px-3.5">
-                                    <div class="font-semibold text-slate-800 text-xs line-clamp-1" x-text="item.judul"></div>
+                                    <div class="flex items-center gap-1.5 font-semibold text-slate-800 text-xs">
+                                        <span class="line-clamp-1" x-text="item.judul"></span>
+                                        <template x-if="item.foto_url">
+                                            <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-50 text-sky-700 border border-sky-200 shrink-0" title="Ada Foto Lampiran">
+                                                <span>📷</span>
+                                                <span>Foto</span>
+                                            </span>
+                                        </template>
+                                    </div>
                                     <div class="text-[11px] text-slate-400 line-clamp-1" x-text="item.isi"></div>
                                 </td>
 
@@ -409,38 +417,31 @@
                                     </template>
                                 </td>
 
-                                <!-- Tombol Aksi (Lihat Detail, Proses/Selesaikan, Hapus) -->
+                                <!-- Tombol Aksi (Detail, Proses, Hapus) -->
                                 <td class="py-3 px-3.5 text-center whitespace-nowrap">
                                     <div class="flex items-center justify-center gap-1.5">
-                                        <!-- Tombol Lihat Detail (Eye Icon) -->
+                                        <!-- Tombol Detail -->
                                         <button type="button" 
                                                 @click="openDetailModal(item)"
                                                 title="Lihat Detail Pengaduan"
-                                                class="w-7 h-7 rounded-lg border border-slate-200/90 text-slate-500 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50/50 flex items-center justify-center transition shadow-2xs">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                            </svg>
+                                                class="border border-blue-200 text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
+                                            Detail
                                         </button>
 
-                                        <!-- Tombol Proses / Selesaikan (Sync/Process Icon) -->
+                                        <!-- Tombol Proses / Selesaikan -->
                                         <button type="button" 
                                                 @click="openStatusModal(item)"
                                                 title="Proses / Ubah Status"
-                                                class="w-7 h-7 rounded-lg border border-slate-200/90 text-slate-500 hover:text-amber-600 hover:border-amber-300 hover:bg-amber-50/50 flex items-center justify-center transition shadow-2xs">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                                            </svg>
+                                                class="border border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
+                                            Proses
                                         </button>
 
-                                        <!-- Tombol Hapus (Trash Icon) -->
+                                        <!-- Tombol Hapus -->
                                         <button type="button" 
                                                 @click="openDeleteModal(item)"
                                                 title="Hapus Aduan"
-                                                class="w-7 h-7 rounded-lg border border-slate-200/90 text-slate-500 hover:text-rose-600 hover:border-rose-300 hover:bg-rose-50/50 flex items-center justify-center transition shadow-2xs">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                            </svg>
+                                                class="border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 text-xs rounded-lg font-semibold transition cursor-pointer">
+                                            Hapus
                                         </button>
                                     </div>
                                 </td>
@@ -557,17 +558,19 @@
                     </div>
                 </div>
 
-                <!-- Foto Bukti Pengaduan -->
+                <!-- Foto Lampiran Pengaduan -->
                 <div class="space-y-1.5">
-                    <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Foto Bukti Aduan</label>
+                    <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Foto Lampiran</label>
                     <template x-if="selectedItem?.foto_url">
-                        <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 max-h-64 flex items-center justify-center p-2">
-                            <img :src="selectedItem?.foto_url" alt="Foto Bukti" class="max-h-60 rounded-xl object-contain shadow-xs">
+                        <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 max-h-64 flex items-center justify-center p-2 group relative">
+                            <a :href="selectedItem?.foto_url" target="_blank" title="Klik untuk membuka ukuran penuh" class="cursor-zoom-in block">
+                                <img :src="selectedItem?.foto_url" alt="Foto Lampiran" class="max-h-60 rounded-xl object-contain shadow-xs hover:opacity-95 transition">
+                            </a>
                         </div>
                     </template>
                     <template x-if="!selectedItem?.foto_url">
                         <div class="p-3.5 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-400 italic">
-                            Warga tidak melampirkan foto dokumentasi untuk pengaduan ini.
+                            Tidak ada foto lampiran
                         </div>
                     </template>
                 </div>
@@ -693,6 +696,31 @@
                         <span class="text-[10px] text-slate-400 font-bold block uppercase tracking-wider">Judul Pengaduan:</span>
                         <div class="font-bold text-slate-800 line-clamp-2" x-text="selectedItem?.judul"></div>
                         <div class="text-[11px] text-slate-500 mt-1" x-text="'Pelapor: ' + selectedItem?.nama_warga + ' (' + selectedItem?.nomor_rumah + ')'"></div>
+                    </div>
+
+                    <!-- Foto Lampiran Aduan (Kondisional) -->
+                    <div class="space-y-1.5">
+                        <span class="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Foto Lampiran:</span>
+                        <template x-if="selectedItem?.foto_url">
+                            <div class="flex items-center gap-3 bg-slate-50 p-2.5 rounded-2xl border border-slate-200">
+                                <a :href="selectedItem?.foto_url" target="_blank" class="block shrink-0 group relative cursor-zoom-in" title="Klik untuk memperbesar foto">
+                                    <img :src="selectedItem?.foto_url" alt="Foto Lampiran" class="w-16 h-16 rounded-xl object-cover border border-slate-200 group-hover:scale-105 transition shadow-2xs">
+                                    <span class="absolute inset-0 bg-slate-900/30 opacity-0 group-hover:opacity-100 rounded-xl flex items-center justify-center text-white text-xs font-bold transition">🔍</span>
+                                </a>
+                                <div class="text-xs text-slate-600">
+                                    <span class="font-bold text-slate-800 block text-xs">Foto Bukti Terlampir</span>
+                                    <a :href="selectedItem?.foto_url" target="_blank" class="text-blue-600 hover:text-blue-700 text-[11px] font-semibold inline-flex items-center gap-1 mt-0.5">
+                                        <span>Buka Ukuran Penuh</span>
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                                    </a>
+                                </div>
+                            </div>
+                        </template>
+                        <template x-if="!selectedItem?.foto_url">
+                            <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-[11px] text-slate-400 italic">
+                                Tidak ada foto lampiran
+                            </div>
+                        </template>
                     </div>
 
                     <!-- Pilihan Status -->

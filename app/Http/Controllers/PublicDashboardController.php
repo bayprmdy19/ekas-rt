@@ -36,6 +36,7 @@ class PublicDashboardController extends Controller
             'nama_pemohon' => $user ? 'nullable|string|max:100' : 'required|string|max:100',
             'nomor_whatsapp' => $user ? 'nullable|string|max:20' : 'required|string|max:20',
             'deskripsi' => $isLainLain ? 'nullable|string' : 'required|string',
+            'foto_lampiran' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
         ];
 
         // Validasi wajib untuk opsi "Lain-lain"
@@ -52,6 +53,9 @@ class PublicDashboardController extends Controller
             'deskripsi.required' => 'Deskripsi laporan / keperluan wajib diisi.',
             'tujuan_surat.required' => 'Tujuan surat wajib diisi untuk kategori Lain-lain.',
             'keterangan_detail.required' => 'Keterangan detail wajib diisi untuk kategori Lain-lain.',
+            'foto_lampiran.image' => 'File lampiran harus berupa gambar.',
+            'foto_lampiran.mimes' => 'Format file foto lampiran harus berupa jpg, jpeg, atau png.',
+            'foto_lampiran.max' => 'Ukuran file foto lampiran maksimal 2MB (2048 KB).',
         ]);
 
         // 2. Tentukan data profil pemohon berdasarkan status Login (Auth / Guest)
@@ -98,6 +102,12 @@ class PublicDashboardController extends Controller
                    str_contains($validated['kategori_layanan'], 'SKU') ||
                    str_contains($validated['kategori_layanan'], 'Nikah');
 
+        // Unggah foto lampiran jika disertakan warga (opsional)
+        $fotoPath = null;
+        if ($request->hasFile('foto_lampiran')) {
+            $fotoPath = $request->file('foto_lampiran')->store('pengaduan', 'public');
+        }
+
         // 4. Simpan ke tabel Pengaduan
         Pengaduan::create([
             'user_id' => $userId,
@@ -108,6 +118,8 @@ class PublicDashboardController extends Controller
             'kategori' => $isSurat ? 'Administrasi Surat' : 'Pengaduan Lingkungan',
             'judul_laporan' => $validated['kategori_layanan'],
             'isi_laporan' => $deskripsi,
+            'foto' => $fotoPath,
+            'foto_lampiran' => $fotoPath,
             'tujuan_surat' => $tujuanSurat,
             'keterangan_detail' => $keteranganDetail,
             'status' => 'diterima',
