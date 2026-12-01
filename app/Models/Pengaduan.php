@@ -14,16 +14,27 @@ class Pengaduan extends Model
     protected $fillable = [
         'user_id',
         'warga_id',
+        'administrasi_id',
         'nomor_rumah',
         'nama_pelapor',
+        'tempat_tanggal_lahir',
+        'agama',
+        'pekerjaan',
+        'jenis_kelamin',
+        'no_kk',
+        'nik',
+        'kewarganegaraan',
+        'status_perkawinan',
         'nomor_whatsapp',
         'kategori',
         'judul_laporan',
         'tujuan_surat',
         'keterangan_detail',
+        'maksud_surat',
         'isi_laporan',
         'foto',
         'foto_lampiran',
+        'foto_bukti_selesai',
         'status',
         'rating',
         'ulasan_warga',
@@ -31,6 +42,7 @@ class Pengaduan extends Model
     ];
 
     protected $casts = [
+        'maksud_surat' => 'array',
         'rating' => 'integer',
         'selesai_at' => 'datetime',
         'created_at' => 'datetime',
@@ -169,6 +181,14 @@ class Pengaduan extends Model
         return $path ? asset('storage/' . $path) : null;
     }
 
+    /**
+     * URL Foto Bukti Penyelesaian (diunggah oleh Pengurus saat selesai/proses).
+     */
+    public function getFotoBuktiSelesaiUrlAttribute(): ?string
+    {
+        return $this->foto_bukti_selesai ? asset('storage/' . $this->foto_bukti_selesai) : null;
+    }
+
     public function warga(): BelongsTo
     {
         return $this->belongsTo(Warga::class);
@@ -177,5 +197,10 @@ class Pengaduan extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function administrasi(): BelongsTo
+    {
+        return $this->belongsTo(Administrasi::class);
     }
 }

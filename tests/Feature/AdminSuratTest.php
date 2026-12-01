@@ -128,7 +128,38 @@ class AdminSuratTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Siti Nurhaliza', false);
         $response->assertSee('005/SKU/RT/10/2026', false);
-        $response->assertSee('SURAT PENGANTAR RT', false);
+        $response->assertSee('SURAT PENGANTAR', false);
+        $response->assertSee('UTAN JAYA RT.009 RW.03', false);
+    }
+
+    public function test_warga_can_submit_surat_pengantar_with_template_fields(): void
+    {
+        $response = $this->post(route('layanan.warga'), [
+            'kategori_layanan' => 'Surat Pengantar KTP / Kartu Keluarga',
+            'nama_pemohon' => 'Ahmad Fauzi',
+            'nomor_rumah' => 'No. 14',
+            'nomor_whatsapp' => '081234567899',
+            'tempat_tanggal_lahir' => 'Depok, 10 Januari 1992',
+            'agama' => 'Islam',
+            'pekerjaan' => 'Karyawan Swasta',
+            'jenis_kelamin' => 'Laki-laki',
+            'no_kk' => '3276010101920001',
+            'nik' => '3276010101920002',
+            'kewarganegaraan' => 'Indonesia',
+            'status_perkawinan' => 'Kawin',
+            'maksud_surat' => ['Pembuatan KTP Baru', 'Pembaruan KK'],
+        ]);
+
+        $response->assertRedirect();
+        $this->assertDatabaseHas('administrasis', [
+            'nama_pengaju' => 'Ahmad Fauzi',
+            'agama' => 'Islam',
+            'pekerjaan' => 'Karyawan Swasta',
+            'jenis_kelamin' => 'Laki-laki',
+            'no_kk' => '3276010101920001',
+            'nik' => '3276010101920002',
+            'status_perkawinan' => 'Kawin',
+        ]);
     }
 
     public function test_non_admin_cannot_send_or_view_admin_surat(): void

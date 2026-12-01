@@ -8,23 +8,47 @@
 
             $namaPengajuDisplay = $item->warga ? $item->warga->nama_lengkap : ($item->warga_id === null ? 'Warga Telah Dihapus' : ($item->nama_pengaju ?: 'Warga Telah Dihapus'));
 
+            $ttlDefault = '';
+            if ($warga) {
+                $tglStr = $warga->tanggal_lahir ? $warga->tanggal_lahir->translatedFormat('d F Y') : '';
+                $ttlDefault = trim(($warga->tempat_lahir ?? '') . ($warga->tempat_lahir && $tglStr ? ', ' : '') . $tglStr);
+            }
+
+            $maksudList = is_array($item->maksud_surat) ? array_values(array_filter($item->maksud_surat)) : [];
+            if (empty($maksudList)) {
+                $firstMaksud = trim(($item->jenis_surat ?: 'Surat Pengantar RT') . ($item->keperluan && $item->keperluan !== $item->jenis_surat ? ' — ' . $item->keperluan : ''));
+                if (!empty($item->tujuan_surat) && $item->tujuan_surat !== '-') {
+                    $firstMaksud .= ' (Tujuan: ' . $item->tujuan_surat . ')';
+                }
+                $maksudList = [$firstMaksud];
+            }
+
             return [
                 'id' => $item->id,
                 'nomor_surat' => $item->nomor_surat ?: $item->nomor_surat_display,
                 'tanggal' => $item->created_at ? $item->created_at->format('Y-m-d') : '-',
-                'tanggal_lengkap' => $item->created_at ? $item->created_at->translatedFormat('d F Y, H:i') . ' WIB' : '-',
+                'tanggal_lengkap' => $item->created_at ? $item->created_at->translatedFormat('d F Y') : '-',
                 'nama_pengaju' => $namaPengajuDisplay,
+                'tempat_tanggal_lahir' => $item->tempat_tanggal_lahir ?: ($ttlDefault ?: '-'),
+                'agama' => $item->agama ?: ($warga?->agama ?: '-'),
+                'pekerjaan' => $item->pekerjaan ?: ($warga?->pekerjaan ?: '-'),
+                'jenis_kelamin' => $item->jenis_kelamin ?: ($warga?->jenis_kelamin ?: '-'),
+                'no_kk' => $item->no_kk ?: ($warga?->no_kk ?: ($warga?->berkasKk?->nomor_kk ?: '-')),
+                'nik' => $item->nik ?: ($warga?->nik ?: '-'),
+                'kewarganegaraan' => $item->kewarganegaraan ?: ($warga?->kewarganegaraan ?: 'Indonesia'),
+                'status_perkawinan' => $item->status_perkawinan ?: ($warga?->status_perkawinan ?: '-'),
                 'nomor_rumah' => $item->nomor_rumah ?: '-',
                 'nomor_whatsapp' => $item->nomor_whatsapp ?: ($warga?->no_hp ?: '-'),
                 'jenis_surat' => $item->jenis_surat ?: 'Surat Pengantar RT',
                 'tujuan_surat' => $item->tujuan_surat ?: '-',
                 'keterangan_detail' => $item->keterangan_detail ?: '-',
+                'maksud_surat' => $maksudList,
                 'keperluan' => $item->keperluan ?: '-',
                 'status' => in_array(strtolower($item->status), ['disetujui', 'selesai']) ? 'disetujui' : (strtolower($item->status) === 'ditolak' ? 'ditolak' : 'menunggu'),
                 'status_label' => $item->status_label,
                 'catatan' => $item->catatan ?: '-',
                 'cetak_url' => route('admin.surat.cetak', $item->id),
-                'nik_pemohon' => $warga?->nik ?: '-',
+                'nik_pemohon' => $item->nik ?: ($warga?->nik ?: '-'),
                 'no_hp_pemohon' => $item->nomor_whatsapp ?: ($warga?->no_hp ?: ''),
                 'blok_pemohon' => $warga?->blok ?: ($item->nomor_rumah ?: '-'),
                 'status_tinggal' => $warga?->status_tinggal ?: 'tetap',
@@ -575,7 +599,7 @@
                             <label class="block text-xs font-bold text-slate-700 mb-1">Nomor Surat Resmi</label>
                             <input type="text" 
                                    x-model="formStatus.nomor_surat" 
-                                   placeholder="Contoh: 001/PRT/RT/06/2026"
+                                   placeholder="Contoh: 001/RT.009/03/XII/2026"
                                    class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                             <span class="text-[10px] text-slate-400 mt-1 block">Nomor ini yang akan tercetak resmi pada surat fisik / PDF.</span>
                         </div>
@@ -776,122 +800,167 @@
 
                     <!-- Modal Body: Paper Surat View -->
                     <div class="p-4 sm:p-6 overflow-y-auto bg-slate-100 flex-1 space-y-4">
-                        <!-- Lembar Kertas Dokumen Resmi -->
-                        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-10 text-slate-900 leading-relaxed text-xs sm:text-sm font-serif">
+                        <!-- Lembar Kertas Dokumen Resmi UTAN JAYA RT.009 RW.03 -->
+                        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-10 text-slate-900 leading-relaxed text-xs sm:text-[13px] font-serif">
                             
                             <!-- Kop Surat -->
-                            <div class="text-center relative pb-3 border-b-2 border-slate-900 space-y-1">
-                                <h3 class="text-xs sm:text-sm font-bold tracking-wider uppercase leading-none font-sans">PENGURUS RUKUN TETANGGA 01 / RW 05</h3>
-                                <h2 class="text-base sm:text-lg font-bold tracking-tight uppercase leading-snug font-sans text-slate-900">KELURAHAN / DESA SEJAHTERA</h2>
-                                <p class="text-[11px] sm:text-xs text-slate-600 leading-tight font-sans">
-                                    Sekretariat: Balai Pertemuan RT 01, Blok Sentral No. 01 • Telp/WA: 0812-3456-7890 • E-Mail: sekretariat@rt01sejahtera.id
-                                </p>
+                            <div class="flex items-center gap-4 pb-2.5">
+                                <div class="shrink-0">
+                                    <x-logo-kota-depok class="w-16 h-20" />
+                                </div>
+                                <div class="flex-1 text-center space-y-0.5 pr-4">
+                                    <h3 class="text-base sm:text-lg font-bold tracking-wide uppercase leading-tight text-slate-950">
+                                        UTAN JAYA RT.009 RW.03
+                                    </h3>
+                                    <h2 class="text-sm sm:text-base font-bold tracking-wide uppercase leading-tight text-slate-950">
+                                        KELURAHAN PONDOK JAYA
+                                    </h2>
+                                    <h2 class="text-sm sm:text-base font-bold tracking-wide uppercase leading-tight text-slate-950">
+                                        KECAMATAN CIPAYUNG DEPOK
+                                    </h2>
+                                    <p class="text-[11px] text-slate-700 leading-tight pt-0.5">
+                                        Sekretariat : Jln. Utan Jaya RT. 09/03 Pondok Jaya Cipayung Depok 16443
+                                    </p>
+                                </div>
                             </div>
                             <!-- Garis Ganda Pembatas Kop Surat -->
-                            <div class="border-b border-slate-900 mt-0.5 mb-5"></div>
+                            <div class="border-b-[3px] border-slate-950"></div>
+                            <div class="border-b border-slate-950 mt-[2px] mb-4"></div>
 
                             <!-- Judul & Nomor Surat -->
-                            <div class="text-center my-4 space-y-1">
-                                <h1 class="text-sm sm:text-base font-bold tracking-wider underline uppercase text-slate-900" x-text="selectedItem ? selectedItem.jenis_surat.toUpperCase() : 'SURAT PENGANTAR RT'"></h1>
-                                <p class="text-xs text-slate-700 font-semibold tracking-wide font-sans">
-                                    Nomor: <span class="font-mono text-slate-900" x-text="selectedItem ? selectedItem.nomor_surat : '-'"></span>
+                            <div class="text-center my-4 space-y-0.5">
+                                <h1 class="text-sm sm:text-base font-bold tracking-[0.16em] underline underline-offset-4 uppercase text-slate-950">
+                                    SURAT PENGANTAR
+                                </h1>
+                                <p class="text-xs sm:text-[13px] text-slate-800 font-semibold tracking-wide">
+                                    Nomor : <span class="font-mono text-slate-950" x-text="selectedItem ? selectedItem.nomor_surat : '-'"></span>
                                 </p>
                             </div>
 
                             <!-- Konten Surat -->
-                            <div class="space-y-3.5 text-justify leading-relaxed mt-4">
+                            <div class="space-y-3 leading-relaxed mt-4">
                                 <p>
-                                    Yang bertanda tangan di bawah ini, Ketua / Pengurus Rukun Tetangga (RT) 01 Rukun Warga (RW) 05, dengan ini menerangkan bahwa:
+                                    Yang bertanda tangan di bawah ini KETUA RT.009 RW.03 Utan Jaya ini menerangkan bahwa :
                                 </p>
 
                                 <!-- Tabel Identitas Pemohon -->
-                                <table class="w-full my-2 text-xs sm:text-sm font-sans">
+                                <table class="w-full my-2 text-xs sm:text-[13px] border-collapse">
                                     <tbody>
-                                        <tr class="align-top">
-                                            <td class="w-40 py-1 font-bold text-slate-700">Nama Lengkap</td>
-                                            <td class="w-3 py-1">:</td>
-                                            <td class="py-1 uppercase font-bold text-slate-900" x-text="selectedItem ? selectedItem.nama_pengaju : '-'"></td>
+                                        <tr class="align-bottom">
+                                            <td class="w-44 py-1 text-slate-800">Nama</td>
+                                            <td class="w-4 py-1 text-center">:</td>
+                                            <td class="py-1 border-b border-dotted border-slate-600 uppercase font-bold text-slate-950" x-text="selectedItem?.nama_pengaju || '-'"></td>
+                                        </tr>
+                                        <tr class="align-bottom">
+                                            <td class="py-1 text-slate-800">Tempat Tanggal Lahir</td>
+                                            <td class="py-1 text-center">:</td>
+                                            <td class="py-1 border-b border-dotted border-slate-600 text-slate-900" x-text="selectedItem?.tempat_tanggal_lahir || '-'"></td>
+                                        </tr>
+                                        <tr class="align-bottom">
+                                            <td class="py-1 text-slate-800">Agama</td>
+                                            <td class="py-1 text-center">:</td>
+                                            <td class="py-1 border-b border-dotted border-slate-600 text-slate-900" x-text="selectedItem?.agama || '-'"></td>
+                                        </tr>
+                                        <tr class="align-bottom">
+                                            <td class="py-1 text-slate-800">Pekerjaan</td>
+                                            <td class="py-1 text-center">:</td>
+                                            <td class="py-1 border-b border-dotted border-slate-600 text-slate-900" x-text="selectedItem?.pekerjaan || '-'"></td>
+                                        </tr>
+                                        <tr class="align-bottom">
+                                            <td class="py-1 text-slate-800">Jenis Kelamin</td>
+                                            <td class="py-1 text-center">:</td>
+                                            <td class="py-1 border-b border-dotted border-slate-600 text-slate-900" x-text="selectedItem?.jenis_kelamin || '-'"></td>
+                                        </tr>
+                                        <tr class="align-bottom">
+                                            <td class="py-1 text-slate-800">No. KK</td>
+                                            <td class="py-1 text-center">:</td>
+                                            <td class="py-1 border-b border-dotted border-slate-600 font-mono text-slate-900" x-text="selectedItem?.no_kk || '-'"></td>
+                                        </tr>
+                                        <tr class="align-bottom">
+                                            <td class="py-1 text-slate-800">No. KTP</td>
+                                            <td class="py-1 text-center">:</td>
+                                            <td class="py-1 border-b border-dotted border-slate-600 font-mono text-slate-900" x-text="selectedItem?.nik || '-'"></td>
+                                        </tr>
+                                        <tr class="align-bottom">
+                                            <td class="py-1 text-slate-800">Kewarganegaraan</td>
+                                            <td class="py-1 text-center">:</td>
+                                            <td class="py-1 border-b border-dotted border-slate-600 text-slate-900" x-text="selectedItem?.kewarganegaraan || 'Indonesia'"></td>
+                                        </tr>
+                                        <tr class="align-bottom">
+                                            <td class="py-1 text-slate-800">Status Perkawinan</td>
+                                            <td class="py-1 text-center">:</td>
+                                            <td class="py-1 border-b border-dotted border-slate-600 text-slate-900" x-text="selectedItem?.status_perkawinan || '-'"></td>
                                         </tr>
                                         <tr class="align-top">
-                                            <td class="w-40 py-1 font-bold text-slate-700">NIK</td>
-                                            <td class="w-3 py-1">:</td>
-                                            <td class="py-1 font-mono text-slate-900" x-text="selectedItem ? (selectedItem.nik_pemohon || '-') : '-'"></td>
-                                        </tr>
-                                        <tr class="align-top">
-                                            <td class="w-40 py-1 font-bold text-slate-700">Nomor Rumah / Alamat</td>
-                                            <td class="w-3 py-1">:</td>
-                                            <td class="py-1 text-slate-800" x-text="selectedItem ? (selectedItem.nomor_rumah + (selectedItem.blok_pemohon ? ' (Blok ' + selectedItem.blok_pemohon + ')' : '')) : '-'"></td>
-                                        </tr>
-                                        <tr class="align-top">
-                                            <td class="w-40 py-1 font-bold text-slate-700">Status Tempat Tinggal</td>
-                                            <td class="w-3 py-1">:</td>
-                                            <td class="py-1 capitalize text-slate-800" x-text="selectedItem ? (selectedItem.status_tinggal || 'Warga Tetap') : 'Warga Tetap'"></td>
-                                        </tr>
-                                        <tr class="align-top">
-                                            <td class="w-40 py-1 font-bold text-slate-700">Kategori / Jenis Surat</td>
-                                            <td class="w-3 py-1">:</td>
-                                            <td class="py-1 font-bold text-blue-900 uppercase" x-text="selectedItem ? selectedItem.jenis_surat : '-'"></td>
-                                        </tr>
-                                        <tr class="align-top">
-                                            <td class="w-40 py-1 font-bold text-slate-700">Keperluan / Keterangan</td>
-                                            <td class="w-3 py-1">:</td>
-                                            <td class="py-1 text-slate-800 italic" x-text="selectedItem ? ('&ldquo;' + selectedItem.keperluan + '&rdquo;') : '-'"></td>
+                                            <td class="py-1 text-slate-800">Alamat Tempat Tinggal</td>
+                                            <td class="py-1 text-center">:</td>
+                                            <td class="py-1 text-slate-900 leading-snug"
+                                                x-text="selectedItem ? ((selectedItem.nomor_rumah || '').toLowerCase().includes('utan jaya') ? selectedItem.nomor_rumah : `Utan Jaya No. ${selectedItem.nomor_rumah || '-'} RT. 009/03 Kelurahan Pondok Jaya Kecamatan Cipayung – Depok. 16443`) : '-'"></td>
                                         </tr>
                                     </tbody>
                                 </table>
 
-                                <p>
-                                    Berdasarkan catatan kependudukan lingkungan, nama yang bersangkutan di atas adalah benar warga yang berdomisili sah di wilayah RT 01 / RW 05 dan memiliki kelakuan baik dalam kehidupan bermasyarakat.
+                                <p class="pt-1">
+                                    Nama tersebut di atas adalah salah seorang warga kami yang beralamat tersebut diatas dan bermaksud membuat :
                                 </p>
 
-                                <p>
-                                    Surat keterangan / pengantar ini diterbitkan secara sah kepada yang bersangkutan untuk dipergunakan sebagai kelengkapan berkas administrasi sesuai dengan keperluan tersebut di atas.
-                                </p>
+                                <div class="pl-4 space-y-1.5">
+                                    <template x-for="idx in [0, 1, 2, 3, 4]" :key="idx">
+                                        <div class="flex items-end gap-2">
+                                            <span class="w-4 shrink-0" x-text="(idx + 1) + '.'"></span>
+                                            <div class="flex-1 border-b border-dotted border-slate-600 min-h-[18px]"
+                                                 :class="(selectedItem?.maksud_surat && selectedItem.maksud_surat[idx]) ? 'font-semibold text-slate-950' : ''"
+                                                 x-text="(selectedItem?.maksud_surat && selectedItem.maksud_surat[idx]) ? selectedItem.maksud_surat[idx] : ''"></div>
+                                        </div>
+                                    </template>
+                                </div>
 
-                                <p>
-                                    Demikian surat ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya oleh pihak yang berkepentingan.
+                                <p class="pt-1 text-justify">
+                                    Demikian surat pengantar ini kami buat dengan sebenarnya untuk dipergunakan sebagaimana mestinya atau seperlunya sesuai ketentuan dan Perundang-undangan yang berlaku.
                                 </p>
                             </div>
 
-                            <!-- Tanda Tangan & Cap Stempel RT -->
-                            <div class="mt-8 flex justify-between items-start text-xs sm:text-sm font-sans">
-                                <div class="w-40 sm:w-48 text-center space-y-1">
-                                    <p class="font-bold text-slate-700">Pemohon / Warga,</p>
-                                    <div class="h-16 flex items-center justify-center"></div>
-                                    <p class="font-bold uppercase underline text-slate-900" x-text="selectedItem ? selectedItem.nama_pengaju : '( ................................ )'"></p>
+                            <!-- Tanda Tangan & Cap Stempel RW & RT -->
+                            <div class="mt-8 grid grid-cols-2 gap-6 text-xs sm:text-[13px]">
+                                <div class="space-y-1">
+                                    <table class="text-[11px] mb-2">
+                                        <tr>
+                                            <td class="w-14">No</td>
+                                            <td class="w-3">:</td>
+                                            <td class="border-b border-dotted border-slate-600 w-28"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>Tanggal</td>
+                                            <td>:</td>
+                                            <td class="border-b border-dotted border-slate-600 w-28"></td>
+                                        </tr>
+                                    </table>
+                                    <p class="text-slate-800">Mengetahui Ketua RW.03</p>
+                                    <div class="h-16"></div>
+                                    <p class="font-bold text-slate-950">( SYAMSURI HM. )</p>
                                 </div>
 
-                                <div class="w-56 sm:w-64 text-center space-y-1 relative">
-                                    <p class="text-slate-700 text-xs">
-                                        Dikeluarkan di: Jakarta<br>
-                                        Pada tanggal: <strong x-text="selectedItem ? (selectedItem.tanggal || '-') : '-'"></strong>
+                                <div class="text-center space-y-1 relative">
+                                    <p class="text-slate-800">
+                                        Pondok Jaya, <span x-text="selectedItem?.tanggal_lengkap || selectedItem?.tanggal || '-'"></span>
                                     </p>
-                                    <p class="font-bold text-xs mt-1">Pengurus RT 01 / RW 05,</p>
-                                    <p class="font-bold text-xs -mt-1">Ketua RT 01</p>
+                                    <p class="font-bold uppercase text-slate-950">KETUA RT.009/03</p>
 
-                                    <!-- Stempel & Tanda Tangan Digital RT -->
+                                    <!-- Area Stempel Digital RT.009/03 -->
                                     <div class="h-16 relative flex items-center justify-center my-1">
-                                        <!-- Cap Stempel Digital -->
-                                        <div class="absolute w-20 h-20 rounded-full border-2 border-dashed border-blue-600/70 text-blue-700 flex flex-col items-center justify-center text-[8px] font-black uppercase tracking-tight transform -rotate-12 opacity-80 pointer-events-none">
-                                            <span>★ RT 01 / RW 05 ★</span>
-                                            <span class="text-[6.5px]">TERVERIFIKASI</span>
-                                            <span class="text-[6.5px]">RESMI DIGITAL</span>
-                                        </div>
-                                        <!-- Tanda Tangan Digital -->
-                                        <div class="font-serif italic text-base text-slate-800 font-bold z-10 select-none">
-                                            Pengurus RT 01
-                                        </div>
+                                        <template x-if="selectedItem?.status === 'disetujui'">
+                                            <x-stempel-rt009 class="opacity-85 scale-90" />
+                                        </template>
                                     </div>
 
-                                    <p class="font-bold uppercase underline text-xs text-slate-900 mt-1">BAMBANG SUTEDJO, S.E.</p>
-                                    <p class="text-[10px] text-slate-500 -mt-1 font-sans">Ketua RT 01 Periode 2024 - 2027</p>
+                                    <p class="font-bold tracking-[0.18em] uppercase text-slate-950">( M A N S U R )</p>
                                 </div>
                             </div>
 
                             <!-- Footer Berkas Digital -->
                             <div class="mt-8 pt-3 border-t border-slate-200 text-[10px] text-slate-400 flex items-center justify-between font-sans">
-                                <span>Dokumen resmi diterbitkan melalui Sistem Digital E-KAS RT.</span>
-                                <span>ID Berkas: RT01-SRT-<span x-text="selectedItem ? String(selectedItem.id).padStart(5, '0') : '00000'"></span></span>
+                                <span>Template Resmi Surat Pengantar Utan Jaya RT.009 RW.03 • E-KAS RT</span>
+                                <span>ID Berkas: RT009-SRT-<span x-text="selectedItem ? String(selectedItem.id).padStart(5, '0') : '00000'"></span></span>
                             </div>
 
                         </div>
@@ -1106,10 +1175,14 @@
                 selectedItem: null,
 
                 init() {
+                    // Reset page on search or perPage change
+                    this.$watch('searchQuery', () => { this.currentPage = 1; });
+                    this.$watch('perPage', () => { this.currentPage = 1; });
+
                     // Polling real-time sinkronisasi pengajuan surat baru setiap 4 detik
                     setInterval(() => {
                         // Jangan timpa array jika modal sedang aktif terbuka
-                        if (this.isAddModalOpen || this.isEditModalOpen || this.isStatusModalOpen || this.isDeleteModalOpen) return;
+                        if (this.isAddModalOpen || this.isEditModalOpen || this.isStatusModalOpen || this.isDeleteModalOpen || this.isDetailSuratModalOpen || this.isKirimModalOpen) return;
 
                         fetch('{{ route('admin.surat.index') }}', {
                             headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
@@ -1157,12 +1230,6 @@
                     no_hp: '',
                     pesan: '',
                     catatan: ''
-                },
-
-                init() {
-                    // Reset page on search or perPage change
-                    this.$watch('searchQuery', () => { this.currentPage = 1; });
-                    this.$watch('perPage', () => { this.currentPage = 1; });
                 },
 
                 countByStatus(status) {
@@ -1269,21 +1336,21 @@
                     const jenisLower = jenis.toLowerCase();
 
                     if (jenisLower.includes('nikah')) {
-                        return `Yth. ${nama},\n\nPermohonan ${jenis} Anda (Nomor: ${noSurat}) telah selesai diverifikasi dan DISETUJUI oleh Pengurus RT 01.\n\nKeperluan: ${keperluan}\nDokumen surat resmi telah diterbitkan dan dapat diunduh melalui Portal Warga atau tautan resmi berikut:\n${link}\n\nSilakan membawa cetakan berkas ini ke kantor Kelurahan untuk proses pencatatan nikah selanjutnya.\n\nSalam hormat,\nPengurus RT 01 RW 06 Sukamakmur`;
+                        return `Yth. ${nama},\n\nPermohonan ${jenis} Anda (Nomor: ${noSurat}) telah selesai diverifikasi dan DISETUJUI oleh Pengurus RT.009 RW.03 Utan Jaya, Kel. Pondok Jaya.\n\nKeperluan: ${keperluan}\nDokumen surat resmi telah diterbitkan dan dapat diunduh melalui Portal Warga atau tautan resmi berikut:\n${link}\n\nSilakan membawa cetakan berkas ini ke kantor Kelurahan untuk proses pencatatan nikah selanjutnya.\n\nSalam hormat,\nPengurus RT.009 RW.03 Utan Jaya`;
                     } else if (jenisLower.includes('usaha') || jenisLower.includes('sku')) {
-                        return `Yth. ${nama},\n\nPermohonan Surat Keterangan Usaha (SKU) Anda (Nomor: ${noSurat}) telah selesai diterbitkan dan DISETUJUI oleh Pengurus RT 01.\n\nKeperluan: ${keperluan}\nDokumen resmi dapat diakses dan diunduh di Portal Warga atau tautan:\n${link}\n\nSurat ini sah berlaku untuk kelengkapan administrasi perbankan/perizinan usaha Anda.\n\nSalam hormat,\nPengurus RT 01 RW 06 Sukamakmur`;
+                        return `Yth. ${nama},\n\nPermohonan Surat Keterangan Usaha (SKU) Anda (Nomor: ${noSurat}) telah selesai diterbitkan dan DISETUJUI oleh Pengurus RT.009 RW.03 Utan Jaya.\n\nKeperluan: ${keperluan}\nDokumen resmi dapat diakses dan diunduh di Portal Warga atau tautan:\n${link}\n\nSurat ini sah berlaku untuk kelengkapan administrasi perbankan/perizinan usaha Anda.\n\nSalam hormat,\nPengurus RT.009 RW.03 Utan Jaya`;
                     } else if (jenisLower.includes('skck')) {
-                        return `Yth. ${nama},\n\nPermohonan Surat Pengantar SKCK Anda (Nomor: ${noSurat}) telah selesai disetujui oleh Pengurus RT 01.\n\nKeperluan: ${keperluan}\nDokumen resmi dapat diunduh pada tautan berikut:\n${link}\n\nSilakan bawa cetakan surat pengantar ini ke Polsek/Polres untuk penerbitan SKCK.\n\nSalam hormat,\nPengurus RT 01 RW 06 Sukamakmur`;
+                        return `Yth. ${nama},\n\nPermohonan Surat Pengantar SKCK Anda (Nomor: ${noSurat}) telah selesai disetujui oleh Pengurus RT.009 RW.03 Utan Jaya.\n\nKeperluan: ${keperluan}\nDokumen resmi dapat diunduh pada tautan berikut:\n${link}\n\nSilakan bawa cetakan surat pengantar ini ke Polsek/Polres untuk penerbitan SKCK.\n\nSalam hormat,\nPengurus RT.009 RW.03 Utan Jaya`;
                     } else if (jenisLower.includes('domisili')) {
-                        return `Yth. ${nama},\n\nSurat Keterangan Domisili Anda (Nomor: ${noSurat}) telah selesai diverifikasi dan DISETUJUI oleh Pengurus RT 01.\n\nAlamat/Rumah: ${item.nomor_rumah || '-'}\nKeperluan: ${keperluan}\nDokumen resmi dapat diunduh di:\n${link}\n\nSalam hormat,\nPengurus RT 01 RW 06 Sukamakmur`;
+                        return `Yth. ${nama},\n\nSurat Keterangan Domisili Anda (Nomor: ${noSurat}) telah selesai diverifikasi dan DISETUJUI oleh Pengurus RT.009 RW.03 Utan Jaya.\n\nAlamat/Rumah: ${item.nomor_rumah || '-'}\nKeperluan: ${keperluan}\nDokumen resmi dapat diunduh di:\n${link}\n\nSalam hormat,\nPengurus RT.009 RW.03 Utan Jaya`;
                     } else if (jenisLower.includes('mati') || jenisLower.includes('kematian')) {
-                        return `Yth. Keluarga ${nama},\n\nSurat Keterangan Kematian (Nomor: ${noSurat}) telah selesai diterbitkan oleh Pengurus RT 01.\n\nKeperluan: ${keperluan}\nDokumen resmi dapat diunduh di:\n${link}\n\nTurut berduka cita yang sedalam-dalamnya atas musibah yang dialami keluarga.\n\nSalam hormat,\nPengurus RT 01 RW 06 Sukamakmur`;
+                        return `Yth. Keluarga ${nama},\n\nSurat Keterangan Kematian (Nomor: ${noSurat}) telah selesai diterbitkan oleh Pengurus RT.009 RW.03 Utan Jaya.\n\nKeperluan: ${keperluan}\nDokumen resmi dapat diunduh di:\n${link}\n\nTurut berduka cita yang sedalam-dalamnya atas musibah yang dialami keluarga.\n\nSalam hormat,\nPengurus RT.009 RW.03 Utan Jaya`;
                     } else if (jenisLower.includes('lahir') || jenisLower.includes('kelahiran')) {
-                        return `Yth. ${nama},\n\nSurat Keterangan Kelahiran (Nomor: ${noSurat}) telah selesai diterbitkan oleh Pengurus RT 01.\n\nKeperluan: ${keperluan}\nDokumen resmi dapat diunduh di:\n${link}\n\nSelamat atas kelahiran putra/putri tercinta, semoga tumbuh sehat dan berkah.\n\nSalam hormat,\nPengurus RT 01 RW 06 Sukamakmur`;
+                        return `Yth. ${nama},\n\nSurat Keterangan Kelahiran (Nomor: ${noSurat}) telah selesai diterbitkan oleh Pengurus RT.009 RW.03 Utan Jaya.\n\nKeperluan: ${keperluan}\nDokumen resmi dapat diunduh di:\n${link}\n\nSelamat atas kelahiran putra/putri tercinta, semoga tumbuh sehat dan berkah.\n\nSalam hormat,\nPengurus RT.009 RW.03 Utan Jaya`;
                     } else if (jenisLower.includes('tidak mampu') || jenisLower.includes('sktm')) {
-                        return `Yth. ${nama},\n\nSurat Keterangan Tidak Mampu (SKTM) Anda (Nomor: ${noSurat}) telah selesai diverifikasi dan DISETUJUI oleh Pengurus RT 01.\n\nKeperluan: ${keperluan}\nDokumen resmi dapat diunduh di:\n${link}\n\nSemoga bantuan dan kemudahan administrasi segera terwujud.\n\nSalam hormat,\nPengurus RT 01 RW 06 Sukamakmur`;
+                        return `Yth. ${nama},\n\nSurat Keterangan Tidak Mampu (SKTM) Anda (Nomor: ${noSurat}) telah selesai diverifikasi dan DISETUJUI oleh Pengurus RT.009 RW.03 Utan Jaya.\n\nKeperluan: ${keperluan}\nDokumen resmi dapat diunduh di:\n${link}\n\nSemoga bantuan dan kemudahan administrasi segera terwujud.\n\nSalam hormat,\nPengurus RT.009 RW.03 Utan Jaya`;
                     } else {
-                        return `Yth. ${nama},\n\nPermohonan ${jenis} Anda (Nomor: ${noSurat}) telah selesai diproses dan DISETUJUI oleh Pengurus RT 01.\n\nKeperluan: ${keperluan}\nDokumen resmi dapat diunduh melalui tautan berikut atau melalui Portal Warga:\n${link}\n\nTerima kasih atas kerja samanya.\n\nSalam hormat,\nPengurus RT 01 RW 06 Sukamakmur`;
+                        return `Yth. ${nama},\n\nPermohonan ${jenis} Anda (Nomor: ${noSurat}) telah selesai diproses dan DISETUJUI oleh Pengurus RT.009 RW.03 Utan Jaya, Kel. Pondok Jaya.\n\nKeperluan: ${keperluan}\nDokumen resmi dapat diunduh melalui tautan berikut atau melalui Portal Warga:\n${link}\n\nTerima kasih atas kerja samanya.\n\nSalam hormat,\nPengurus RT.009 RW.03 Utan Jaya`;
                     }
                 },
 

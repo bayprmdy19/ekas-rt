@@ -203,8 +203,78 @@
                         </div>
                     @endif
 
+                    @php
+                        $authUser = auth()->user();
+                        $authWarga = $authUser ? ($authUser->warga ?: \App\Models\Warga::where('user_id', $authUser->id)->orWhere('no_hp', $authUser->no_hp)->orWhere('nama_lengkap', $authUser->name)->first()) : null;
+                        $initNama = old('nama_pemohon', $authWarga?->nama_lengkap ?? ($authUser?->name ?? ''));
+                        $initRumah = old('nomor_rumah', $authWarga?->nomor_rumah ?? ($authUser?->kartuKeluarga?->nomor_rumah ?? ''));
+                        $initWa = old('nomor_whatsapp', $authUser?->no_hp ?? ($authWarga?->no_hp ?? ($authUser?->username ?? '')));
+                        $initTtlDefault = '';
+                        if ($authWarga) {
+                            $tglStr = $authWarga->tanggal_lahir ? $authWarga->tanggal_lahir->translatedFormat('d F Y') : '';
+                            $initTtlDefault = trim(($authWarga->tempat_lahir ?? '') . ($authWarga->tempat_lahir && $tglStr ? ', ' : '') . $tglStr);
+                        }
+                        $initTtl = old('tempat_tanggal_lahir', $initTtlDefault);
+                        $initAgama = old('agama', $authWarga?->agama ?? '');
+                        $initPekerjaan = old('pekerjaan', $authWarga?->pekerjaan ?? '');
+                        $initJk = old('jenis_kelamin', $authWarga?->jenis_kelamin ?? '');
+                        $initKk = old('no_kk', $authWarga?->no_kk ?? ($authUser?->no_kk ?? ($authWarga?->berkasKk?->nomor_kk ?? '')));
+                        $initNik = old('nik', $authWarga?->nik ?? '');
+                        $initWn = old('kewarganegaraan', $authWarga?->kewarganegaraan ?? 'Indonesia');
+                        $initKawin = old('status_perkawinan', $authWarga?->status_perkawinan ?? '');
+                        $initMaksud = old('maksud_surat', ['', '', '', '', '']);
+                        if (!is_array($initMaksud)) $initMaksud = ['', '', '', '', ''];
+                        $initMaksud = array_pad(array_slice($initMaksud, 0, 5), 5, '');
+                    @endphp
+
                     <!-- Form Terhubung ke Route layanan.warga -->
-                    <form action="{{ route('layanan.warga') }}" method="POST" enctype="multipart/form-data" class="space-y-5" x-data="{ submitting: false, kategoriLayanan: '{{ old('kategori_layanan', '') }}' }" @submit="submitting = true">
+                    <form action="{{ route('layanan.warga') }}" method="POST" enctype="multipart/form-data" class="space-y-5"
+                          x-data="{
+                              submitting: false,
+                              kategoriLayanan: @js(old('kategori_layanan', '')),
+                              namaPemohon: @js($initNama),
+                              nomorRumah: @js($initRumah),
+                              ttl: @js($initTtl),
+                              agama: @js($initAgama),
+                              pekerjaan: @js($initPekerjaan),
+                              jenisKelamin: @js($initJk),
+                              noKk: @js($initKk),
+                              nik: @js($initNik),
+                              kewarganegaraan: @js($initWn),
+                              statusPerkawinan: @js($initKawin),
+                              tujuanSurat: @js(old('tujuan_surat', '')),
+                              keteranganDetail: @js(old('keterangan_detail', '')),
+                              deskripsi: @js(old('deskripsi', '')),
+                              maksudList: @js($initMaksud),
+                              showSuratPreview: true,
+                              get isSurat() {
+                                  return [
+                                      'Surat Pengantar RT',
+                                      'Surat Pengantar KTP / Kartu Keluarga',
+                                      'Surat Keterangan Domisili',
+                                      'Surat Keterangan Usaha (SKU)',
+                                      'Surat Pengantar Nikah',
+                                      'Lain-lain'
+                                  ].includes(this.kategoriLayanan);
+                              },
+                              get alamatLengkap() {
+                                  const r = (this.nomorRumah || '').trim();
+                                  if (r.toLowerCase().includes('utan jaya')) return r;
+                                  return `Utan Jaya No. ${r || '....'} RT. 009/03 Kelurahan Pondok Jaya Kecamatan Cipayung – Depok. 16443`;
+                              },
+                              get maksudItem1() {
+                                  if (this.maksudList[0] && this.maksudList[0].trim()) return this.maksudList[0].trim();
+                                  if (this.kategoriLayanan === 'Lain-lain') {
+                                      const parts = [this.tujuanSurat, this.keteranganDetail].filter(Boolean);
+                                      return parts.join(' - ') || 'Kebutuhan Khusus / Lainnya';
+                                  }
+                                  if (this.deskripsi && this.deskripsi.trim()) {
+                                      return `${this.kategoriLayanan} — ${this.deskripsi.trim()}`;
+                                  }
+                                  return this.kategoriLayanan || '';
+                              }
+                          }"
+                          @submit="submitting = true">
                         @csrf
 
                         <!-- Pilihan Jenis Layanan (Kategori Utama) -->
@@ -217,7 +287,8 @@
                                     <option value="Lapor Masalah Kebersihan & Sampah" {{ old('kategori_layanan') == 'Lapor Masalah Kebersihan & Sampah' ? 'selected' : '' }}>Lapor Masalah Kebersihan & Sampah</option>
                                     <option value="Lapor Gangguan Keamanan & Ketertiban" {{ old('kategori_layanan') == 'Lapor Gangguan Keamanan & Ketertiban' ? 'selected' : '' }}>Lapor Gangguan Keamanan & Ketertiban</option>
                                 </optgroup>
-                                <optgroup label="── 📄 ADMINISTRASI SURAT RT">
+                                <optgroup label="── 📄 ADMINISTRASI SURAT RT (UTAN JAYA RT.009 RW.03)">
+                                    <option value="Surat Pengantar RT" {{ old('kategori_layanan') == 'Surat Pengantar RT' ? 'selected' : '' }}>Surat Pengantar RT (Umum)</option>
                                     <option value="Surat Pengantar KTP / Kartu Keluarga" {{ old('kategori_layanan') == 'Surat Pengantar KTP / Kartu Keluarga' ? 'selected' : '' }}>Surat Pengantar KTP / Kartu Keluarga</option>
                                     <option value="Surat Keterangan Domisili" {{ old('kategori_layanan') == 'Surat Keterangan Domisili' ? 'selected' : '' }}>Surat Keterangan Domisili</option>
                                     <option value="Surat Keterangan Usaha (SKU)" {{ old('kategori_layanan') == 'Surat Keterangan Usaha (SKU)' ? 'selected' : '' }}>Surat Keterangan Usaha (SKU)</option>
@@ -237,31 +308,23 @@
                                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                                     Tujuan Surat <span class="text-rose-500">*</span>
                                 </label>
-                                <input type="text" name="tujuan_surat" :required="kategoriLayanan === 'Lain-lain'" value="{{ old('tujuan_surat') }}" placeholder="Contoh: Ke Bank BCA / Pengajuan KPR / Beasiswa" class="w-full text-xs rounded-2xl border-slate-200 p-3 focus:border-amber-600 focus:ring-amber-600 bg-white">
+                                <input type="text" name="tujuan_surat" x-model="tujuanSurat" :required="kategoriLayanan === 'Lain-lain'" placeholder="Contoh: Ke Bank BCA / Pengajuan KPR / Beasiswa" class="w-full text-xs rounded-2xl border-slate-200 p-3 focus:border-amber-600 focus:ring-amber-600 bg-white">
                                 <span class="text-[11px] text-slate-500 mt-1 block">Tuliskan instansi, lembaga, atau pihak tujuan penyerahan surat.</span>
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                                     Keterangan Detail <span class="text-rose-500">*</span>
                                 </label>
-                                <textarea name="keterangan_detail" :required="kategoriLayanan === 'Lain-lain'" rows="3" placeholder="Tuliskan alasan lengkap atau rincian spesifik surat yang Anda butuhkan..." class="w-full text-xs rounded-2xl border-slate-200 p-3.5 focus:border-amber-600 focus:ring-amber-600 bg-white">{{ old('keterangan_detail') }}</textarea>
+                                <textarea name="keterangan_detail" x-model="keteranganDetail" :required="kategoriLayanan === 'Lain-lain'" rows="3" placeholder="Tuliskan alasan lengkap atau rincian spesifik surat yang Anda butuhkan..." class="w-full text-xs rounded-2xl border-slate-200 p-3.5 focus:border-amber-600 focus:ring-amber-600 bg-white"></textarea>
                             </div>
                         </div>
 
                         <!-- Data Diri Pemohon (Kondisi Auth vs Guest) -->
                         @auth
-                            @php
-                                $currentUser = auth()->user();
-                                $currentWarga = $currentUser->warga ?: \App\Models\Warga::where('user_id', $currentUser->id)->orWhere('no_hp', $currentUser->no_hp)->orWhere('nama_lengkap', $currentUser->name)->first();
-                                $namaAuto = $currentWarga?->nama_lengkap ?? $currentUser->name;
-                                $rumahAuto = $currentWarga?->nomor_rumah ?? ($currentUser->kartuKeluarga?->nomor_rumah ?? '-');
-                                $waAuto = $currentUser->no_hp ?? ($currentWarga?->no_hp ?? $currentUser->username);
-                            @endphp
-
                             <div class="p-3 bg-blue-50 border border-blue-200 rounded-2xl flex items-center justify-between text-xs text-blue-800">
                                 <div class="flex items-center gap-2">
                                     <span class="text-emerald-600 font-bold">✓</span>
-                                    <span>Akun Terverifikasi: <strong>{{ $namaAuto }}</strong> (Data diri otomatis terisi)</span>
+                                    <span>Akun Terverifikasi: <strong>{{ $initNama }}</strong> (Data diri otomatis terisi)</span>
                                 </div>
                                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">Warga Login</span>
                             </div>
@@ -269,26 +332,26 @@
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nama Pemohon / Pelapor</label>
-                                    <input type="text" name="nama_pemohon" value="{{ $namaAuto }}" readonly class="w-full text-xs rounded-2xl border-slate-200 p-3 bg-slate-100 text-slate-600 font-semibold cursor-not-allowed">
+                                    <input type="text" name="nama_pemohon" x-model="namaPemohon" readonly class="w-full text-xs rounded-2xl border-slate-200 p-3 bg-slate-100 text-slate-600 font-semibold cursor-not-allowed">
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor Rumah / Blok</label>
-                                    <input type="text" name="nomor_rumah" value="{{ $rumahAuto }}" readonly class="w-full text-xs rounded-2xl border-slate-200 p-3 bg-slate-100 text-slate-600 font-semibold cursor-not-allowed">
+                                    <input type="text" name="nomor_rumah" x-model="nomorRumah" readonly class="w-full text-xs rounded-2xl border-slate-200 p-3 bg-slate-100 text-slate-600 font-semibold cursor-not-allowed">
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor WhatsApp</label>
-                                    <input type="text" name="nomor_whatsapp" value="{{ $waAuto }}" readonly class="w-full text-xs rounded-2xl border-slate-200 p-3 bg-slate-100 text-slate-600 font-semibold cursor-not-allowed">
+                                    <input type="text" name="nomor_whatsapp" value="{{ $initWa }}" readonly class="w-full text-xs rounded-2xl border-slate-200 p-3 bg-slate-100 text-slate-600 font-semibold cursor-not-allowed">
                                 </div>
                             </div>
                         @else
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nama Pemohon / Pelapor <span class="text-rose-500">*</span></label>
-                                    <input type="text" name="nama_pemohon" value="{{ old('nama_pemohon') }}" placeholder="Nama lengkap Anda" class="w-full text-xs rounded-2xl border-slate-200 p-3 focus:border-blue-600 focus:ring-blue-600 bg-slate-50" required>
+                                    <input type="text" name="nama_pemohon" x-model="namaPemohon" placeholder="Nama lengkap Anda" class="w-full text-xs rounded-2xl border-slate-200 p-3 focus:border-blue-600 focus:ring-blue-600 bg-slate-50" required>
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor Rumah / Blok <span class="text-rose-500">*</span></label>
-                                    <input type="text" name="nomor_rumah" value="{{ old('nomor_rumah') }}" placeholder="Contoh: Blok A No. 12" class="w-full text-xs rounded-2xl border-slate-200 p-3 focus:border-blue-600 focus:ring-blue-600 bg-slate-50" required>
+                                    <input type="text" name="nomor_rumah" x-model="nomorRumah" placeholder="Contoh: Blok A No. 12" class="w-full text-xs rounded-2xl border-slate-200 p-3 focus:border-blue-600 focus:ring-blue-600 bg-slate-50" required>
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nomor WhatsApp <span class="text-rose-500">*</span></label>
@@ -297,10 +360,172 @@
                             </div>
                         @endauth
 
+                        <!-- DATA IDENTITAS SURAT PENGANTAR RT.009 RW.03 (Muncul Saat Memilih Kategori Surat) -->
+                        <div x-show="isSurat" x-cloak class="space-y-4 p-4 sm:p-5 rounded-2xl bg-indigo-50/50 border border-indigo-200/80">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-indigo-100">
+                                <div class="flex items-center gap-2 text-indigo-900 text-xs font-bold">
+                                    <span>📄</span>
+                                    <span>Formulir Data Surat Pengantar RT.009 RW.03</span>
+                                </div>
+                                <button type="button" @click="showSuratPreview = !showSuratPreview" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 underline self-start sm:self-auto cursor-pointer">
+                                    <span x-text="showSuratPreview ? 'Sembunyikan Pratinjau Surat' : 'Lihat Pratinjau Template Surat'"></span>
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Tempat & Tanggal Lahir</label>
+                                    <input type="text" name="tempat_tanggal_lahir" x-model="ttl" placeholder="Contoh: Depok, 15 Mei 1990" class="w-full text-xs rounded-xl border-slate-200 p-2.5 bg-white focus:border-blue-600 focus:ring-blue-600">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Jenis Kelamin</label>
+                                    <select name="jenis_kelamin" x-model="jenisKelamin" class="w-full text-xs rounded-xl border-slate-200 p-2.5 bg-white focus:border-blue-600 focus:ring-blue-600">
+                                        <option value="">-- Pilih Jenis Kelamin --</option>
+                                        <option value="Laki-laki">Laki-laki</option>
+                                        <option value="Perempuan">Perempuan</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Agama</label>
+                                    <select name="agama" x-model="agama" class="w-full text-xs rounded-xl border-slate-200 p-2.5 bg-white focus:border-blue-600 focus:ring-blue-600">
+                                        <option value="">-- Pilih Agama --</option>
+                                        <option value="Islam">Islam</option>
+                                        <option value="Kristen">Kristen</option>
+                                        <option value="Katolik">Katolik</option>
+                                        <option value="Hindu">Hindu</option>
+                                        <option value="Buddha">Buddha</option>
+                                        <option value="Konghucu">Konghucu</option>
+                                        <option value="Lainnya">Lainnya</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Pekerjaan</label>
+                                    <input type="text" name="pekerjaan" x-model="pekerjaan" placeholder="Contoh: Karyawan Swasta / Wiraswasta" class="w-full text-xs rounded-xl border-slate-200 p-2.5 bg-white focus:border-blue-600 focus:ring-blue-600">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">No. KK</label>
+                                    <input type="text" name="no_kk" x-model="noKk" maxlength="20" inputmode="numeric" placeholder="16 digit Nomor Kartu Keluarga" class="w-full text-xs rounded-xl border-slate-200 p-2.5 bg-white focus:border-blue-600 focus:ring-blue-600 font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">No. KTP (NIK)</label>
+                                    <input type="text" name="nik" x-model="nik" maxlength="16" inputmode="numeric" placeholder="16 digit NIK KTP" class="w-full text-xs rounded-xl border-slate-200 p-2.5 bg-white focus:border-blue-600 focus:ring-blue-600 font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Kewarganegaraan</label>
+                                    <input type="text" name="kewarganegaraan" x-model="kewarganegaraan" placeholder="Indonesia" class="w-full text-xs rounded-xl border-slate-200 p-2.5 bg-white focus:border-blue-600 focus:ring-blue-600">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Status Perkawinan</label>
+                                    <select name="status_perkawinan" x-model="statusPerkawinan" class="w-full text-xs rounded-xl border-slate-200 p-2.5 bg-white focus:border-blue-600 focus:ring-blue-600">
+                                        <option value="">-- Pilih Status Perkawinan --</option>
+                                        <option value="Belum Kawin">Belum Kawin</option>
+                                        <option value="Kawin">Kawin</option>
+                                        <option value="Cerai Hidup">Cerai Hidup</option>
+                                        <option value="Cerai Mati">Cerai Mati</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Daftar Poin Bermaksud Membuat (1 - 5) -->
+                            <div class="pt-2 space-y-2">
+                                <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                                    Bermaksud Membuat (Poin 1 – 5 pada Surat Pengantar)
+                                </label>
+                                <p class="text-[11px] text-slate-500">Isi daftar dokumen/keperluan yang hendak dibuat (poin 1 otomatis terisi dari pilihan layanan jika dikosongkan).</p>
+                                <div class="space-y-1.5">
+                                    <template x-for="idx in [0, 1, 2, 3, 4]" :key="idx">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-xs font-bold text-slate-500 w-5 text-right" x-text="(idx + 1) + '.'"></span>
+                                            <input type="text"
+                                                   name="maksud_surat[]"
+                                                   x-model="maksudList[idx]"
+                                                   :placeholder="idx === 0 ? 'Contoh: Pembuatan / Perpanjangan KTP Elektronik' : 'Tambahan keperluan (opsional)...'"
+                                                   class="flex-1 text-xs rounded-xl border-slate-200 px-3 py-2 bg-white focus:border-blue-600 focus:ring-blue-600">
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <!-- PRATINJAU LIVE TEMPLATE SURAT PENGANTAR UTAN JAYA RT.009 RW.03 -->
+                            <div x-show="showSuratPreview" x-transition class="pt-3">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-[11px] font-extrabold text-indigo-900 uppercase tracking-wider">Pratinjau File Surat Pengantar RT.009 RW.03</span>
+                                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold">Template Resmi</span>
+                                </div>
+                                <div class="bg-white rounded-xl border border-slate-300 shadow-sm p-4 sm:p-6 text-[11px] sm:text-xs text-slate-900 overflow-x-auto" style="font-family: 'Times New Roman', serif;">
+                                    <!-- Kop Surat -->
+                                    <div class="flex items-center gap-3 pb-2">
+                                        <x-logo-kota-depok class="w-12 h-14 shrink-0" />
+                                        <div class="flex-1 text-center leading-tight">
+                                            <div class="font-bold text-xs sm:text-sm uppercase">UTAN JAYA RT.009 RW.03</div>
+                                            <div class="font-bold text-[11px] sm:text-xs uppercase">KELURAHAN PONDOK JAYA</div>
+                                            <div class="font-bold text-[11px] sm:text-xs uppercase">KECAMATAN CIPAYUNG DEPOK</div>
+                                            <div class="text-[9px] sm:text-[10px] text-slate-700 mt-0.5">Sekretariat : Jln. Utan Jaya RT. 09/03 Pondok Jaya Cipayung Depok 16443</div>
+                                        </div>
+                                    </div>
+                                    <div class="border-b-2 border-slate-900"></div>
+                                    <div class="border-b border-slate-900 mt-[1.5px] mb-3"></div>
+
+                                    <!-- Judul -->
+                                    <div class="text-center mb-3">
+                                        <div class="font-bold underline uppercase tracking-widest text-xs">SURAT PENGANTAR</div>
+                                        <div class="text-[10px] font-semibold mt-0.5">Nomor : ....../RT.009/03/{{ ['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][(int)date('n')] }}/{{ date('Y') }}</div>
+                                    </div>
+
+                                    <p class="mb-2">Yang bertanda tangan di bawah ini KETUA RT.009 RW.03 Utan Jaya ini menerangkan bahwa :</p>
+
+                                    <table class="w-full text-[11px] mb-2.5">
+                                        <tbody>
+                                            <tr><td class="w-36 py-0.5">Nama</td><td class="w-3">:</td><td class="border-b border-dotted border-slate-400 font-bold uppercase" x-text="namaPemohon || '....................................................'"></td></tr>
+                                            <tr><td class="py-0.5">Tempat Tanggal Lahir</td><td>:</td><td class="border-b border-dotted border-slate-400" x-text="ttl || '....................................................'"></td></tr>
+                                            <tr><td class="py-0.5">Agama</td><td>:</td><td class="border-b border-dotted border-slate-400" x-text="agama || '....................................................'"></td></tr>
+                                            <tr><td class="py-0.5">Pekerjaan</td><td>:</td><td class="border-b border-dotted border-slate-400" x-text="pekerjaan || '....................................................'"></td></tr>
+                                            <tr><td class="py-0.5">Jenis Kelamin</td><td>:</td><td class="border-b border-dotted border-slate-400" x-text="jenisKelamin || '....................................................'"></td></tr>
+                                            <tr><td class="py-0.5">No. KK</td><td>:</td><td class="border-b border-dotted border-slate-400 font-mono" x-text="noKk || '....................................................'"></td></tr>
+                                            <tr><td class="py-0.5">No. KTP</td><td>:</td><td class="border-b border-dotted border-slate-400 font-mono" x-text="nik || '....................................................'"></td></tr>
+                                            <tr><td class="py-0.5">Kewarganegaraan</td><td>:</td><td class="border-b border-dotted border-slate-400" x-text="kewarganegaraan || 'Indonesia'"></td></tr>
+                                            <tr><td class="py-0.5">Status Perkawinan</td><td>:</td><td class="border-b border-dotted border-slate-400" x-text="statusPerkawinan || '....................................................'"></td></tr>
+                                            <tr class="align-top"><td class="py-0.5">Alamat Tempat Tinggal</td><td>:</td><td class="py-0.5" x-text="alamatLengkap"></td></tr>
+                                        </tbody>
+                                    </table>
+
+                                    <p class="mb-1.5">Nama tersebut di atas adalah salah seorang warga kami yang beralamat tersebut diatas dan bermaksud membuat :</p>
+                                    <div class="pl-3 space-y-1 mb-2.5">
+                                        <div class="flex gap-1.5"><span>1.</span><span class="flex-1 border-b border-dotted border-slate-400 font-semibold" x-text="maksudItem1"></span></div>
+                                        <div class="flex gap-1.5"><span>2.</span><span class="flex-1 border-b border-dotted border-slate-400" x-text="maksudList[1]"></span></div>
+                                        <div class="flex gap-1.5"><span>3.</span><span class="flex-1 border-b border-dotted border-slate-400" x-text="maksudList[2]"></span></div>
+                                        <div class="flex gap-1.5"><span>4.</span><span class="flex-1 border-b border-dotted border-slate-400" x-text="maksudList[3]"></span></div>
+                                        <div class="flex gap-1.5"><span>5.</span><span class="flex-1 border-b border-dotted border-slate-400" x-text="maksudList[4]"></span></div>
+                                    </div>
+
+                                    <p class="mb-4 text-justify">Demikian surat pengantar ini kami buat dengan sebenarnya untuk dipergunakan sebagaimana mestinya atau seperlunya sesuai ketentuan dan Perundang-undangan yang berlaku.</p>
+
+                                    <div class="grid grid-cols-2 gap-4 text-[10px] sm:text-[11px]">
+                                        <div>
+                                            <div>No &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ..................</div>
+                                            <div>Tanggal : ..................</div>
+                                            <div>Mengetahui Ketua RW.03</div>
+                                            <div class="h-8"></div>
+                                            <div class="font-bold">( SYAMSURI HM. )</div>
+                                        </div>
+                                        <div class="text-center">
+                                            <div>Pondok Jaya, {{ now()->translatedFormat('d F Y') }}</div>
+                                            <div class="font-bold">KETUA RT.009/03</div>
+                                            <div class="h-8 flex items-center justify-center text-[9px] text-slate-400 italic">[Disahkan setelah disetujui RT]</div>
+                                            <div class="font-bold tracking-widest">( M A N S U R )</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Deskripsi Laporan / Keperluan (Untuk selain Lain-lain) -->
                         <div x-show="kategoriLayanan !== 'Lain-lain'">
-                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Deskripsi Laporan / Keperluan <span class="text-rose-500">*</span></label>
-                            <textarea name="deskripsi" :required="kategoriLayanan !== 'Lain-lain'" rows="4" placeholder="Tuliskan situasi atau detail pengajuan Anda secara jelas agar pengurus RT bisa membantu dengan lebih tepat." class="w-full text-xs rounded-2xl border-slate-200 p-3.5 focus:border-blue-600 focus:ring-blue-600 bg-slate-50">{{ old('deskripsi') }}</textarea>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                                <span x-text="isSurat ? 'Keterangan Tambahan / Catatan Surat (Opsional)' : 'Deskripsi Laporan / Keperluan'"></span>
+                                <span x-show="!isSurat" class="text-rose-500">*</span>
+                            </label>
+                            <textarea name="deskripsi" x-model="deskripsi" :required="!isSurat && kategoriLayanan !== 'Lain-lain'" rows="3" :placeholder="isSurat ? 'Tuliskan catatan tambahan untuk pengurus RT jika diperlukan...' : 'Tuliskan situasi atau detail pengajuan Anda secara jelas agar pengurus RT bisa membantu dengan lebih tepat.'" class="w-full text-xs rounded-2xl border-slate-200 p-3.5 focus:border-blue-600 focus:ring-blue-600 bg-slate-50"></textarea>
                         </div>
 
                         <!-- Upload Foto Bukti Lampiran (Opsional) -->

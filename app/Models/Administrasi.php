@@ -16,13 +16,26 @@ class Administrasi extends Model
         'nomor_surat',
         'nomor_rumah',
         'nama_pengaju',
+        'tempat_tanggal_lahir',
+        'agama',
+        'pekerjaan',
+        'jenis_kelamin',
+        'no_kk',
+        'nik',
+        'kewarganegaraan',
+        'status_perkawinan',
         'nomor_whatsapp',
         'jenis_surat',
         'tujuan_surat',
         'keterangan_detail',
+        'maksud_surat',
         'keperluan',
         'status',
         'catatan',
+    ];
+
+    protected $casts = [
+        'maksud_surat' => 'array',
     ];
 
     /**
@@ -55,7 +68,7 @@ class Administrasi extends Model
     }
 
     /**
-     * Generate otomatis nomor surat jika belum diatur
+     * Generate otomatis nomor surat jika belum diatur (Format resmi RT.009/03)
      */
     public function getNomorSuratDisplayAttribute(): string
     {
@@ -63,17 +76,11 @@ class Administrasi extends Model
             return $this->nomor_surat;
         }
 
-        // Tentukan kode surat berdasarkan jenis surat
-        $kode = 'PRT';
-        $jenis = strtolower($this->jenis_surat);
-        if (str_contains($jenis, 'domisili')) $kode = 'DOM';
-        elseif (str_contains($jenis, 'usaha') || str_contains($jenis, 'sku')) $kode = 'SKU';
-        elseif (str_contains($jenis, 'nikah')) $kode = 'NIK';
-        elseif (str_contains($jenis, 'ktp') || str_contains($jenis, 'keluarga')) $kode = 'KTP';
-
-        $bulan = $this->created_at ? $this->created_at->format('m') : date('m');
+        $romawi = [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI', 7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII'];
+        $bulanNum = (int) ($this->created_at ? $this->created_at->format('n') : date('n'));
+        $bulanRomawi = $romawi[$bulanNum] ?? 'I';
         $tahun = $this->created_at ? $this->created_at->format('Y') : date('Y');
 
-        return sprintf("%03d/%s/RT/%s/%s", $this->id, $kode, $bulan, $tahun);
+        return sprintf("%03d/RT.009/03/%s/%s", $this->id, $bulanRomawi, $tahun);
     }
 }

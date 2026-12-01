@@ -10,6 +10,7 @@ use App\Models\Warga;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class DashboardController extends Controller
@@ -274,7 +275,11 @@ class DashboardController extends Controller
         $nomorRumah = $wargaProfile?->nomor_rumah;
 
         // Ambil semua aduan & pengajuan khusus milik akun warga yang sedang login
-        $semuaAduanWarga = Pengaduan::where(function ($q) use ($user, $nomorRumah) {
+        $pengaduanQuery = Schema::hasColumn('pengaduans', 'administrasi_id')
+            ? Pengaduan::with('administrasi')
+            : Pengaduan::query();
+
+        $semuaAduanWarga = $pengaduanQuery->where(function ($q) use ($user, $nomorRumah) {
             // Prioritas utama: berdasarkan user_id pemilik akun
             $q->where('user_id', $user->id);
 
@@ -356,10 +361,17 @@ class DashboardController extends Controller
                 ->with('error', 'Surat belum dapat diunduh karena masih dalam proses verifikasi atau pengerjaan pengurus RT.');
         }
 
-        // Format nomor surat resmi RT (Contoh: 470 / 008 / RT.01 / X / 2026)
+        // Format nomor surat resmi RT.009 RW.03 (Contoh: 304/RT.009/03/XI/2026)
+        $surat = (Schema::hasColumn('pengaduans', 'administrasi_id') && $pengaduan->administrasi_id)
+            ? $pengaduan->administrasi
+            : Administrasi::where('jenis_surat', $pengaduan->judul_laporan)
+                ->where('nomor_rumah', $pengaduan->nomor_rumah)
+                ->latest()
+                ->first();
+
         $romawiBulan = [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI', 7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII'];
         $bulanSekarang = $romawiBulan[(int)date('n')];
-        $nomorSurat = sprintf("470 / %03d / RT.01 / %s / %s", $pengaduan->id, $bulanSekarang, date('Y'));
+        $nomorSurat = $surat?->nomor_surat ?: sprintf("%03d/RT.009/03/%s/%s", $pengaduan->id, $bulanSekarang, date('Y'));
 
         $wargaProfile = $pengaduan->warga ?: ($pengaduan->warga_id ? null : Warga::where('nama_lengkap', $pengaduan->nama_pelapor)->first());
         if ($pengaduan->warga_id === null && !$wargaProfile) {
@@ -367,6 +379,7 @@ class DashboardController extends Controller
         }
 
         return view('warga.surat.cetak', compact(
+            'surat',
             'pengaduan',
             'nomorSurat',
             'wargaProfile',

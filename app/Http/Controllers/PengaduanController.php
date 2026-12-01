@@ -44,6 +44,7 @@ class PengaduanController extends Controller
                     'judul' => $item->judul_laporan,
                     'isi' => $item->isi_laporan,
                     'foto_url' => $item->foto_url ?? ($item->foto ? asset('storage/' . $item->foto) : null),
+                    'foto_bukti_selesai_url' => $item->foto_bukti_selesai_url,
                     'status' => strtolower($item->status),
                     'status_label' => $item->status_label,
                     'rating' => $item->rating,
@@ -93,10 +94,29 @@ class PengaduanController extends Controller
 
         $request->validate([
             'status' => 'required|in:diterima,pending,diproses,selesai',
+            'foto_bukti_selesai' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
+        ], [
+            'foto_bukti_selesai.image' => 'File bukti penyelesaian harus berupa gambar.',
+            'foto_bukti_selesai.mimes' => 'Format file bukti harus berupa jpg, jpeg, png, atau webp.',
+            'foto_bukti_selesai.max' => 'Ukuran file bukti maksimal 3MB.',
         ]);
 
         $pengaduan = Pengaduan::findOrFail($id);
         $newStatus = strtolower($request->status);
+
+        // Upload bukti foto selesai jika disertakan (opsional)
+        if ($request->hasFile('foto_bukti_selesai')) {
+            if ($pengaduan->foto_bukti_selesai && Storage::disk('public')->exists($pengaduan->foto_bukti_selesai)) {
+                Storage::disk('public')->delete($pengaduan->foto_bukti_selesai);
+            }
+            $path = $request->file('foto_bukti_selesai')->store('pengaduan/bukti_selesai', 'public');
+            $pengaduan->foto_bukti_selesai = $path;
+        } elseif ($request->boolean('hapus_foto_bukti')) {
+            if ($pengaduan->foto_bukti_selesai && Storage::disk('public')->exists($pengaduan->foto_bukti_selesai)) {
+                Storage::disk('public')->delete($pengaduan->foto_bukti_selesai);
+            }
+            $pengaduan->foto_bukti_selesai = null;
+        }
 
         if ($newStatus === 'selesai') {
             $pengaduan->status = 'selesai';
@@ -129,6 +149,7 @@ class PengaduanController extends Controller
                     'id' => $pengaduan->id,
                     'status' => strtolower($pengaduan->status),
                     'status_label' => $pengaduan->status_label,
+                    'foto_bukti_selesai_url' => $pengaduan->foto_bukti_selesai_url,
                     'selesai_at' => $pengaduan->selesai_at ? $pengaduan->selesai_at->format('Y-m-d H:i') : null,
                     'selesai_at_lengkap' => $pengaduan->selesai_at ? $pengaduan->selesai_at->translatedFormat('d F Y, H:i') . ' WIB' : '-',
                     'is_menunggu_rating' => $pengaduan->isMenungguRatingWarga(),
@@ -213,6 +234,9 @@ class PengaduanController extends Controller
         $fotoToDelete = $pengaduan->foto_lampiran ?: $pengaduan->foto;
         if ($fotoToDelete && Storage::disk('public')->exists($fotoToDelete)) {
             Storage::disk('public')->delete($fotoToDelete);
+        }
+        if ($pengaduan->foto_bukti_selesai && Storage::disk('public')->exists($pengaduan->foto_bukti_selesai)) {
+            Storage::disk('public')->delete($pengaduan->foto_bukti_selesai);
         }
 
         $judul = $pengaduan->judul_laporan;

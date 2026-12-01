@@ -12,6 +12,7 @@
                 'judul' => $item->judul_laporan,
                 'isi' => $item->isi_laporan,
                 'foto_url' => ($item->foto_lampiran ?: $item->foto) ? asset('storage/' . ($item->foto_lampiran ?: $item->foto)) : null,
+                'foto_bukti_selesai_url' => $item->foto_bukti_selesai ? asset('storage/' . $item->foto_bukti_selesai) : null,
                 'status' => strtolower($item->status),
                 'status_label' => $item->status_label,
                 'rating' => $item->rating,
@@ -350,6 +351,12 @@
                                                 <span>Foto</span>
                                             </span>
                                         </template>
+                                        <template x-if="item.foto_bukti_selesai_url">
+                                            <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0" title="Ada Foto Bukti Penyelesaian">
+                                                <span>✅</span>
+                                                <span>Bukti Selesai</span>
+                                            </span>
+                                        </template>
                                     </div>
                                     <div class="text-[11px] text-slate-400 line-clamp-1" x-text="item.isi"></div>
                                 </td>
@@ -575,6 +582,26 @@
                     </template>
                 </div>
 
+                <!-- Foto Bukti Penyelesaian (Dilaksanakan Pengurus RT) -->
+                <div class="space-y-1.5">
+                    <label class="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center justify-between">
+                        <span>Bukti Foto Penyelesaian</span>
+                        <span class="text-[10px] text-slate-400 font-normal lowercase">(dari pengurus RT)</span>
+                    </label>
+                    <template x-if="selectedItem?.foto_bukti_selesai_url">
+                        <div class="rounded-2xl overflow-hidden border border-emerald-200 bg-emerald-50/50 max-h-64 flex items-center justify-center p-2 group relative">
+                            <a :href="selectedItem?.foto_bukti_selesai_url" target="_blank" title="Klik untuk membuka ukuran penuh" class="cursor-zoom-in block">
+                                <img :src="selectedItem?.foto_bukti_selesai_url" alt="Foto Bukti Penyelesaian" class="max-h-60 rounded-xl object-contain shadow-xs hover:opacity-95 transition">
+                            </a>
+                        </div>
+                    </template>
+                    <template x-if="!selectedItem?.foto_bukti_selesai_url">
+                        <div class="p-3 rounded-2xl bg-slate-50 border border-dashed border-slate-200 text-center text-xs text-slate-400 italic">
+                            Belum ada bukti foto penyelesaian
+                        </div>
+                    </template>
+                </div>
+
                 <!-- Status Pengerjaan & Waktu Selesai -->
                 <div class="p-4 rounded-2xl bg-blue-50/50 border border-blue-100 text-xs space-y-2">
                     <div class="flex items-center justify-between">
@@ -687,7 +714,7 @@
                 </div>
 
                 <!-- Form Ubah Status -->
-                <form :action="`/admin/pengaduan/${selectedItem?.id}/status`" method="POST" class="space-y-4" @submit.prevent="submitStatusForm">
+                <form :action="`/admin/pengaduan/${selectedItem?.id}/status`" method="POST" enctype="multipart/form-data" class="space-y-4" @submit.prevent="submitStatusForm">
                     @csrf
                     @method('PATCH')
 
@@ -719,6 +746,59 @@
                         <template x-if="!selectedItem?.foto_url">
                             <div class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-[11px] text-slate-400 italic">
                                 Tidak ada foto lampiran
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Bukti Foto Selesai Dilaksanakan (Opsional) -->
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">
+                                Bukti Foto Selesai Dilaksanakan:
+                                <span class="text-slate-400 font-normal lowercase">(opsional)</span>
+                            </span>
+                            <template x-if="fotoBuktiPreview || (selectedItem?.foto_bukti_selesai_url && !hapusFotoBukti)">
+                                <button type="button" @click="resetFotoBukti()" class="text-[10px] text-rose-500 hover:text-rose-700 font-semibold cursor-pointer">
+                                    ✕ Hapus Foto
+                                </button>
+                            </template>
+                        </div>
+
+                        <!-- Preview Foto (File Baru Dipilih atau Sudah Tersimpan di Database) -->
+                        <template x-if="fotoBuktiPreview || (selectedItem?.foto_bukti_selesai_url && !hapusFotoBukti)">
+                            <div class="flex items-center gap-3 bg-emerald-50/70 p-2.5 rounded-2xl border border-emerald-200">
+                                <a :href="fotoBuktiPreview || selectedItem?.foto_bukti_selesai_url" target="_blank" class="block shrink-0 group relative cursor-zoom-in" title="Klik untuk memperbesar foto">
+                                    <img :src="fotoBuktiPreview || selectedItem?.foto_bukti_selesai_url" alt="Bukti Foto Selesai" class="w-16 h-16 rounded-xl object-cover border border-emerald-300 group-hover:scale-105 transition shadow-2xs">
+                                    <span class="absolute inset-0 bg-slate-900/30 opacity-0 group-hover:opacity-100 rounded-xl flex items-center justify-center text-white text-xs font-bold transition">🔍</span>
+                                </a>
+                                <div class="text-xs text-slate-600 flex-1 min-w-0">
+                                    <span class="font-bold text-emerald-900 block text-xs">Foto Bukti Terlampir</span>
+                                    <span class="text-[11px] text-emerald-700 truncate block mt-0.5" x-text="fotoBuktiFileName ? fotoBuktiFileName : 'Tersimpan di sistem'"></span>
+                                    <label class="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-800 cursor-pointer">
+                                        <span>Ganti Foto...</span>
+                                        <input type="file" accept="image/jpeg,image/png,image/jpg,image/webp" class="sr-only" @change="handleFotoBuktiChange($event)">
+                                    </label>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- Area Upload Jika Belum Ada Foto -->
+                        <template x-if="!fotoBuktiPreview && (!selectedItem?.foto_bukti_selesai_url || hapusFotoBukti)">
+                            <div class="relative border-2 border-dashed border-slate-200 hover:border-blue-400 rounded-2xl p-3 bg-slate-50/60 hover:bg-blue-50/30 transition text-center group cursor-pointer"
+                                 @click="$refs.fotoBuktiInput.click()">
+                                <input type="file" 
+                                       x-ref="fotoBuktiInput" 
+                                       name="foto_bukti_selesai" 
+                                       accept="image/jpeg,image/png,image/jpg,image/webp" 
+                                       class="sr-only" 
+                                       @change="handleFotoBuktiChange($event)">
+                                <div class="flex items-center justify-center gap-2.5 text-slate-500 group-hover:text-blue-600 py-1">
+                                    <span class="text-xl">📷</span>
+                                    <div class="text-left">
+                                        <span class="text-xs font-bold block text-slate-700 group-hover:text-blue-700">Unggah Bukti Foto Selesai</span>
+                                        <span class="text-[10px] text-slate-400 block">JPG, PNG, JPEG, WEBP (Maks. 3MB) - Opsional</span>
+                                    </div>
+                                </div>
                             </div>
                         </template>
                     </div>
@@ -1046,9 +1126,59 @@
                     this.isDetailModalOpen = true;
                 },
 
+                // State Foto Bukti Selesai
+                fotoBuktiFile: null,
+                fotoBuktiPreview: null,
+                fotoBuktiFileName: '',
+                hapusFotoBukti: false,
+
+                handleFotoBuktiChange(event) {
+                    const file = event.target.files[0];
+                    if (!file) return;
+
+                    if (!file.type.startsWith('image/')) {
+                        alert('Silakan pilih file gambar yang valid (JPG, PNG, JPEG, WEBP).');
+                        event.target.value = '';
+                        return;
+                    }
+
+                    if (file.size > 3 * 1024 * 1024) {
+                        alert('Ukuran file foto maksimal adalah 3MB.');
+                        event.target.value = '';
+                        return;
+                    }
+
+                    this.fotoBuktiFile = file;
+                    this.fotoBuktiFileName = file.name;
+                    this.hapusFotoBukti = false;
+
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        this.fotoBuktiPreview = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                },
+
+                resetFotoBukti() {
+                    this.fotoBuktiFile = null;
+                    this.fotoBuktiPreview = null;
+                    this.fotoBuktiFileName = '';
+                    this.hapusFotoBukti = true;
+                    if (this.$refs.fotoBuktiInput) {
+                        this.$refs.fotoBuktiInput.value = '';
+                    }
+                },
+
                 openStatusModal(item) {
                     this.selectedItem = item;
                     this.newStatus = item.status === 'pending' ? 'diterima' : item.status;
+                    this.fotoBuktiFile = null;
+                    this.fotoBuktiPreview = null;
+                    this.fotoBuktiFileName = '';
+                    this.hapusFotoBukti = false;
+                    if (this.$refs.fotoBuktiInput) {
+                        this.$refs.fotoBuktiInput.value = '';
+                    }
                     this.isStatusModalOpen = true;
                 },
 
@@ -1065,18 +1195,24 @@
                         const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
                                       || document.querySelector('input[name="_token"]')?.value;
 
+                        const formData = new FormData();
+                        formData.append('_method', 'PATCH');
+                        formData.append('status', this.newStatus);
+                        if (this.fotoBuktiFile) {
+                            formData.append('foto_bukti_selesai', this.fotoBuktiFile);
+                        }
+                        if (this.hapusFotoBukti) {
+                            formData.append('hapus_foto_bukti', '1');
+                        }
+
                         const response = await fetch(`/admin/pengaduan/${this.selectedItem.id}/status`, {
                             method: 'POST',
                             headers: {
-                                'Content-Type': 'application/json',
                                 'X-CSRF-TOKEN': token,
                                 'Accept': 'application/json',
                                 'X-Requested-With': 'XMLHttpRequest'
                             },
-                            body: JSON.stringify({
-                                _method: 'PATCH',
-                                status: this.newStatus
-                            })
+                            body: formData
                         });
 
                         if (response.status === 419) {
@@ -1103,6 +1239,9 @@
                         // Perbarui data selectedItem dan item di tabel secara reaktif
                         this.selectedItem.status = this.newStatus;
                         this.selectedItem.status_label = this.newStatus === 'selesai' ? 'Selesai' : (this.newStatus === 'diproses' ? 'Diproses' : 'Diterima');
+                        if (result.item?.foto_bukti_selesai_url !== undefined) {
+                            this.selectedItem.foto_bukti_selesai_url = result.item.foto_bukti_selesai_url;
+                        }
                         if (this.newStatus === 'selesai') {
                             this.selectedItem.selesai_at = result.item?.selesai_at || new Date().toISOString();
                             this.selectedItem.selesai_at_lengkap = result.item?.selesai_at_lengkap || 'Baru saja';

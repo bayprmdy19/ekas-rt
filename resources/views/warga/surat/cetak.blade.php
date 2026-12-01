@@ -1,9 +1,51 @@
+@php
+    $namaLengkap = $pengaduan->nama_pelapor ?? ($surat->nama_pengaju ?? ($wargaProfile->nama_lengkap ?? '-'));
+    $ttlDefault = '';
+    if (isset($wargaProfile) && $wargaProfile) {
+        $tglStr = $wargaProfile->tanggal_lahir ? $wargaProfile->tanggal_lahir->translatedFormat('d F Y') : '';
+        $ttlDefault = trim(($wargaProfile->tempat_lahir ?? '') . ($wargaProfile->tempat_lahir && $tglStr ? ', ' : '') . $tglStr);
+    }
+    $ttl = ($pengaduan->tempat_tanggal_lahir ?? null) ?: ($surat->tempat_tanggal_lahir ?? null) ?: ($ttlDefault ?: '-');
+    $agama = ($pengaduan->agama ?? null) ?: ($surat->agama ?? null) ?: ($wargaProfile->agama ?? '-');
+    $pekerjaan = ($pengaduan->pekerjaan ?? null) ?: ($surat->pekerjaan ?? null) ?: ($wargaProfile->pekerjaan ?? '-');
+    $jenisKelamin = ($pengaduan->jenis_kelamin ?? null) ?: ($surat->jenis_kelamin ?? null) ?: ($wargaProfile->jenis_kelamin ?? '-');
+    $noKk = ($pengaduan->no_kk ?? null) ?: ($surat->no_kk ?? null) ?: ($wargaProfile->no_kk ?? ($wargaProfile?->berkasKk?->nomor_kk ?? '-'));
+    $nik = ($pengaduan->nik ?? null) ?: ($surat->nik ?? null) ?: ($wargaProfile->nik ?? '-');
+    $kewarganegaraan = ($pengaduan->kewarganegaraan ?? null) ?: ($surat->kewarganegaraan ?? null) ?: ($wargaProfile->kewarganegaraan ?? 'Indonesia');
+    $statusPerkawinan = ($pengaduan->status_perkawinan ?? null) ?: ($surat->status_perkawinan ?? null) ?: ($wargaProfile->status_perkawinan ?? '-');
+    $nomorRumah = $pengaduan->nomor_rumah ?? ($surat->nomor_rumah ?? ($wargaProfile->nomor_rumah ?? '....'));
+    $alamatDisplay = str_contains(strtolower((string) $nomorRumah), 'utan jaya')
+        ? $nomorRumah
+        : "Utan Jaya No. {$nomorRumah} RT. 009/03 Kelurahan Pondok Jaya Kecamatan Cipayung – Depok. 16443";
+
+    $maksudList = [];
+    if (!empty($pengaduan->maksud_surat) && is_array($pengaduan->maksud_surat)) {
+        $maksudList = array_values(array_filter($pengaduan->maksud_surat));
+    } elseif (isset($surat) && !empty($surat->maksud_surat) && is_array($surat->maksud_surat)) {
+        $maksudList = array_values(array_filter($surat->maksud_surat));
+    }
+    if (empty($maksudList)) {
+        $judul = $pengaduan->judul_laporan ?? ($surat->jenis_surat ?? 'Surat Pengantar RT');
+        $isi = $pengaduan->isi_laporan ?? ($surat->keperluan ?? '');
+        $firstLine = trim($judul . (!empty($isi) && $isi !== $judul ? ' — ' . $isi : ''));
+        if (!empty($pengaduan->tujuan_surat)) {
+            $firstLine .= ' (Tujuan: ' . $pengaduan->tujuan_surat . ')';
+        }
+        $maksudList = [$firstLine];
+    }
+
+    $tanggalSurat = isset($pengaduan->selesai_at) && $pengaduan->selesai_at
+        ? \Carbon\Carbon::parse($pengaduan->selesai_at)->translatedFormat('d F Y')
+        : now()->translatedFormat('d F Y');
+    $isApproved = in_array(strtolower($pengaduan->status ?? ($surat->status ?? 'selesai')), ['selesai', 'disetujui']);
+    $backRoute = (auth()->check() && auth()->user()->isAdmin()) ? route('admin.surat.index') : route('warga.dashboard');
+@endphp
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cetak {{ $pengaduan->judul_laporan }} - E-KAS RT</title>
+    <title>Surat Pengantar RT.009 RW.03 - {{ $namaLengkap }}</title>
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,13 +56,17 @@
 
     <style>
         body {
-            font-family: 'Tinos', serif;
+            font-family: 'Tinos', 'Times New Roman', serif;
             background-color: #f1f5f9;
         }
         .sans {
             font-family: 'Plus Jakarta Sans', sans-serif;
         }
         @media print {
+            @page {
+                size: A4 portrait;
+                margin: 1.2cm 1.6cm;
+            }
             body {
                 background-color: #ffffff;
                 margin: 0;
@@ -33,9 +79,10 @@
                 border: none !important;
                 box-shadow: none !important;
                 margin: 0 !important;
-                padding: 1.5cm 2cm !important;
+                padding: 0 !important;
                 width: 100% !important;
                 max-width: 100% !important;
+                border-radius: 0 !important;
             }
         }
     </style>
@@ -49,17 +96,17 @@
                 📄
             </div>
             <div>
-                <h4 class="font-bold text-slate-800 text-sm">Dokumen Siap Dicetak / Disimpan</h4>
-                <p class="text-slate-500 text-xs">Pilih format "Save as PDF" pada jendela printer untuk menyimpan berkas PDF.</p>
+                <h4 class="font-bold text-slate-800 text-sm">Surat Pengantar RT.009 RW.03 Siap Dicetak</h4>
+                <p class="text-slate-500 text-xs">Pilih "Save as PDF" pada jendela printer untuk menyimpan sebagai file PDF.</p>
             </div>
         </div>
         <div class="flex items-center gap-2 w-full sm:w-auto">
-            <a href="{{ route('warga.dashboard') }}" 
+            <a href="{{ $backRoute }}" 
                class="flex-1 sm:flex-none text-center px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl transition border border-slate-200">
                 Kembali
             </a>
             <button onclick="window.print()" 
-                    class="flex-1 sm:flex-none px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition shadow-md shadow-blue-200 flex items-center justify-center gap-1.5">
+                    class="flex-1 sm:flex-none px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition shadow-md shadow-blue-200 flex items-center justify-center gap-1.5 cursor-pointer">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                 </svg>
@@ -68,141 +115,167 @@
         </div>
     </div>
 
-    <!-- Halaman Dokumen Surat Resmi (Standar Kertas A4) -->
-    <div class="print-container max-w-3xl w-full bg-white p-10 sm:p-14 rounded-2xl border border-slate-200 shadow-md leading-relaxed text-sm">
+    <!-- Halaman Dokumen Surat Resmi (Standar Kertas A4 Sesuai Template RT.009 RW.03) -->
+    <div class="print-container max-w-3xl w-full bg-white p-8 sm:p-14 rounded-2xl border border-slate-200 shadow-md leading-relaxed text-[14px] text-slate-900">
         
-        <!-- KOP SURAT RT -->
-        <div class="text-center relative pb-3 border-b-2 border-slate-900 space-y-1">
-            <h3 class="text-base font-bold tracking-wider uppercase leading-none">PENGURUS RUKUN TETANGGA 01 / RW 05</h3>
-            <h2 class="text-xl font-bold tracking-tight uppercase leading-snug">KELURAHAN / DESA SEJAHTERA</h2>
-            <p class="text-xs text-slate-600 leading-tight">
-                Sekretariat: Balai Pertemuan RT 01, Blok Sentral No. 01 • Telp/WhatsApp: 0812-3456-7890 • E-Mail: sekretariat@rt01sejahtera.id
-            </p>
+        <!-- KOP SURAT RESMI RT.009 RW.03 -->
+        <div class="flex items-center gap-4 pb-2.5">
+            <div class="shrink-0">
+                <x-logo-kota-depok class="w-20 h-24" />
+            </div>
+            <div class="flex-1 text-center space-y-0.5 pr-4">
+                <h2 class="text-xl sm:text-[22px] font-bold tracking-wide uppercase leading-tight text-slate-950">
+                    UTAN JAYA RT.009 RW.03
+                </h2>
+                <h3 class="text-base sm:text-lg font-bold tracking-wide uppercase leading-tight text-slate-950">
+                    KELURAHAN PONDOK JAYA
+                </h3>
+                <h3 class="text-base sm:text-lg font-bold tracking-wide uppercase leading-tight text-slate-950">
+                    KECAMATAN CIPAYUNG DEPOK
+                </h3>
+                <p class="text-[12px] text-slate-800 pt-0.5">
+                    Sekretariat : Jln. Utan Jaya RT. 09/03 Pondok Jaya Cipayung Depok 16443
+                </p>
+            </div>
         </div>
         <!-- Garis Ganda Pembatas Kop Surat -->
-        <div class="border-b border-slate-900 mt-0.5 mb-6"></div>
+        <div class="border-b-[3px] border-slate-950"></div>
+        <div class="border-b border-slate-950 mt-[2px] mb-5"></div>
 
         <!-- JUDUL & NOMOR SURAT -->
-        <div class="text-center my-6 space-y-1">
-            <h1 class="text-lg font-bold tracking-wider underline uppercase">SURAT PENGANTAR RT</h1>
-            <p class="text-xs text-slate-700 font-semibold tracking-wide">
-                Nomor: {{ $nomorSurat }}
+        <div class="text-center my-5 space-y-0.5">
+            <h1 class="text-base sm:text-[17px] font-bold tracking-[0.18em] underline underline-offset-4 uppercase">
+                SURAT PENGANTAR
+            </h1>
+            <p class="text-[14px] font-semibold tracking-wide">
+                Nomor : {{ $nomorSurat }}
             </p>
         </div>
 
         <!-- KONTEN SURAT -->
-        <div class="space-y-4 text-justify leading-relaxed mt-6">
+        <div class="space-y-4 leading-relaxed mt-5">
             <p>
-                Yang bertanda tangan di bawah ini, Ketua / Pengurus Rukun Tetangga (RT) 01 Rukun Warga (RW) 05, dengan ini menerangkan bahwa:
+                Yang bertanda tangan di bawah ini KETUA RT.009 RW.03 Utan Jaya ini menerangkan bahwa :
             </p>
 
             <!-- Tabel Identitas Pemohon -->
-            <table class="w-full my-3 text-sm">
+            <table class="w-full text-[14px] border-collapse">
                 <tbody>
-                    <tr class="align-top">
-                        <td class="w-44 py-1.5 font-bold">Nama Lengkap</td>
-                        <td class="w-4 py-1.5">:</td>
-                        <td class="py-1.5 uppercase font-bold text-slate-900">{{ $pengaduan->nama_pelapor ?: '-' }}</td>
+                    <tr class="align-bottom">
+                        <td class="w-48 py-1.5 font-normal">Nama</td>
+                        <td class="w-5 py-1.5 text-center">:</td>
+                        <td class="py-1.5 border-b border-dotted border-slate-700 font-bold uppercase text-slate-950">{{ $namaLengkap }}</td>
+                    </tr>
+                    <tr class="align-bottom">
+                        <td class="py-1.5">Tempat Tanggal Lahir</td>
+                        <td class="py-1.5 text-center">:</td>
+                        <td class="py-1.5 border-b border-dotted border-slate-700">{{ $ttl }}</td>
+                    </tr>
+                    <tr class="align-bottom">
+                        <td class="py-1.5">Agama</td>
+                        <td class="py-1.5 text-center">:</td>
+                        <td class="py-1.5 border-b border-dotted border-slate-700">{{ $agama }}</td>
+                    </tr>
+                    <tr class="align-bottom">
+                        <td class="py-1.5">Pekerjaan</td>
+                        <td class="py-1.5 text-center">:</td>
+                        <td class="py-1.5 border-b border-dotted border-slate-700">{{ $pekerjaan }}</td>
+                    </tr>
+                    <tr class="align-bottom">
+                        <td class="py-1.5">Jenis Kelamin</td>
+                        <td class="py-1.5 text-center">:</td>
+                        <td class="py-1.5 border-b border-dotted border-slate-700">{{ $jenisKelamin }}</td>
+                    </tr>
+                    <tr class="align-bottom">
+                        <td class="py-1.5">No. KK</td>
+                        <td class="py-1.5 text-center">:</td>
+                        <td class="py-1.5 border-b border-dotted border-slate-700 font-mono text-[13px]">{{ $noKk }}</td>
+                    </tr>
+                    <tr class="align-bottom">
+                        <td class="py-1.5">No. KTP</td>
+                        <td class="py-1.5 text-center">:</td>
+                        <td class="py-1.5 border-b border-dotted border-slate-700 font-mono text-[13px]">{{ $nik }}</td>
+                    </tr>
+                    <tr class="align-bottom">
+                        <td class="py-1.5">Kewarganegaraan</td>
+                        <td class="py-1.5 text-center">:</td>
+                        <td class="py-1.5 border-b border-dotted border-slate-700">{{ $kewarganegaraan }}</td>
+                    </tr>
+                    <tr class="align-bottom">
+                        <td class="py-1.5">Status Perkawinan</td>
+                        <td class="py-1.5 text-center">:</td>
+                        <td class="py-1.5 border-b border-dotted border-slate-700">{{ $statusPerkawinan }}</td>
                     </tr>
                     <tr class="align-top">
-                        <td class="py-1.5 font-bold">Nomor Rumah / Blok</td>
-                        <td class="py-1.5">:</td>
-                        <td class="py-1.5 font-semibold text-slate-800">{{ $pengaduan->nomor_rumah ?: '-' }}</td>
-                    </tr>
-                    @if(isset($wargaProfile) && $wargaProfile->nik)
-                    <tr class="align-top">
-                        <td class="py-1.5 font-bold">NIK</td>
-                        <td class="py-1.5">:</td>
-                        <td class="py-1.5 font-semibold text-slate-800">{{ $wargaProfile->nik }}</td>
-                    </tr>
-                    @endif
-                    <tr class="align-top">
-                        <td class="py-1.5 font-bold">Keperluan / Permohonan</td>
-                        <td class="py-1.5">:</td>
-                        <td class="py-1.5 font-bold text-blue-900 uppercase underline">{{ $pengaduan->judul_laporan }}</td>
-                    </tr>
-                    @if(!empty($pengaduan->tujuan_surat))
-                    <tr class="align-top">
-                        <td class="py-1.5 font-bold">Tujuan Surat</td>
-                        <td class="py-1.5">:</td>
-                        <td class="py-1.5 font-bold text-slate-900">{{ $pengaduan->tujuan_surat }}</td>
-                    </tr>
-                    @endif
-                    @if(!empty($pengaduan->keterangan_detail))
-                    <tr class="align-top">
-                        <td class="py-1.5 font-bold">Keterangan Detail</td>
-                        <td class="py-1.5">:</td>
-                        <td class="py-1.5 text-slate-800">{{ $pengaduan->keterangan_detail }}</td>
-                    </tr>
-                    @endif
-                    @if(!empty($pengaduan->nomor_whatsapp))
-                    <tr class="align-top">
-                        <td class="py-1.5 font-bold">Kontak / WhatsApp</td>
-                        <td class="py-1.5">:</td>
-                        <td class="py-1.5 text-slate-800 font-medium">{{ $pengaduan->nomor_whatsapp }}</td>
-                    </tr>
-                    @endif
-                    <tr class="align-top">
-                        <td class="py-1.5 font-bold">Keterangan Tambahan</td>
-                        <td class="py-1.5">:</td>
-                        <td class="py-1.5 text-slate-800 italic">"{{ $pengaduan->isi_laporan ?: 'Tidak ada keterangan khusus' }}"</td>
+                        <td class="py-1.5">Alamat Tempat Tinggal</td>
+                        <td class="py-1.5 text-center">:</td>
+                        <td class="py-1.5 leading-snug">{{ $alamatDisplay }}</td>
                     </tr>
                 </tbody>
             </table>
 
-            <p>
-                Berdasarkan catatan kependudukan lingkungan, nama yang bersangkutan di atas adalah benar warga yang berdomisili sah di wilayah RT 01 / RW 05 dan memiliki kelakuan baik dalam kehidupan bermasyarakat.
+            <p class="pt-2">
+                Nama tersebut di atas adalah salah seorang warga kami yang beralamat tersebut diatas dan bermaksud membuat :
             </p>
 
-            <p>
-                Surat pengantar ini diberikan kepada yang bersangkutan untuk dipergunakan sebagai kelengkapan berkas administrasi sesuai dengan keperluan tersebut di atas.
-            </p>
+            <!-- Daftar 1 - 5 Keperluan / Maksud -->
+            <div class="pl-4 sm:pl-6 space-y-2">
+                @for ($i = 0; $i < 5; $i++)
+                    <div class="flex items-end gap-2">
+                        <span class="w-5 shrink-0">{{ $i + 1 }}.</span>
+                        <div class="flex-1 border-b border-dotted border-slate-700 min-h-[20px] {{ !empty($maksudList[$i]) ? 'font-semibold text-slate-950' : '' }}">
+                            {{ $maksudList[$i] ?? '' }}
+                        </div>
+                    </div>
+                @endfor
+            </div>
 
-            <p>
-                Demikian surat pengantar ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya oleh pihak yang berkepentingan.
+            <p class="pt-2 text-justify">
+                Demikian surat pengantar ini kami buat dengan sebenarnya untuk dipergunakan sebagaimana mestinya atau seperlunya sesuai ketentuan dan Perundang-undangan yang berlaku.
             </p>
         </div>
 
-        <!-- TANDA TANGAN & PENGESAHAN KETUA RT -->
-        <div class="mt-12 flex justify-between items-start text-xs sm:text-sm">
-            <div class="w-48 text-center space-y-1">
-                <p class="invisible">Tanda Tangan</p>
-                <p class="font-bold">Pemohon / Warga,</p>
-                <div class="h-20 flex items-center justify-center"></div>
-                <p class="font-bold uppercase underline">{{ $pengaduan->nama_pelapor ?: '( ................................ )' }}</p>
+        <!-- TANDA TANGAN & PENGESAHAN RW & RT -->
+        <div class="mt-10 grid grid-cols-2 gap-6 text-[13px] sm:text-[14px]">
+            <!-- Kolom Kiri: Mengetahui Ketua RW.03 -->
+            <div class="space-y-1">
+                <table class="text-[13px] mb-2">
+                    <tr>
+                        <td class="w-16">No</td>
+                        <td class="w-3">:</td>
+                        <td class="border-b border-dotted border-slate-700 w-32"></td>
+                    </tr>
+                    <tr>
+                        <td>Tanggal</td>
+                        <td>:</td>
+                        <td class="border-b border-dotted border-slate-700 w-32"></td>
+                    </tr>
+                </table>
+                <p>Mengetahui Ketua RW.03</p>
+                <div class="h-20"></div>
+                <p class="font-bold tracking-wide">( SYAMSURI HM. )</p>
             </div>
 
-            <div class="w-64 text-center space-y-1 relative">
-                <p class="text-slate-700">
-                    Dikeluarkan di: Jakarta<br>
-                    Pada tanggal: <strong>{{ $pengaduan->selesai_at ? $pengaduan->selesai_at->translatedFormat('d F Y') : now()->translatedFormat('d F Y') }}</strong>
-                </p>
-                <p class="font-bold mt-1">Pengurus RT 01 / RW 05,</p>
-                <p class="font-bold -mt-1">Ketua RT 01</p>
+            <!-- Kolom Kanan: KETUA RT.009/03 -->
+            <div class="text-center space-y-1 relative">
+                <p>Pondok Jaya, {{ $tanggalSurat }}</p>
+                <p class="font-bold uppercase">KETUA RT.009/03</p>
 
-                <!-- Stempel & Tanda Tangan Digital RT -->
+                <!-- Area Stempel & Tanda Tangan RT.009/03 -->
                 <div class="h-20 relative flex items-center justify-center">
-                    <!-- Cap Stempel Digital -->
-                    <div class="absolute w-24 h-24 rounded-full border-2 border-dashed border-blue-600/60 text-blue-700 flex flex-col items-center justify-center text-[9px] font-black uppercase tracking-tight transform -rotate-12 opacity-80 pointer-events-none">
-                        <span>★ RT 01 / RW 05 ★</span>
-                        <span class="text-[7px]">TERVERIFIKASI</span>
-                        <span class="text-[7px]">RESMI DIGITAL</span>
-                    </div>
-                    <!-- Tanda Tangan Digital / QR Stamp -->
-                    <div class="font-serif italic text-lg text-slate-800 font-bold z-10 select-none">
-                        Pengurus RT 01
-                    </div>
+                    @if($isApproved)
+                        <x-stempel-rt009 class="opacity-85" />
+                    @endif
                 </div>
 
-                <p class="font-bold uppercase underline mt-2">BAMBANG SUTEDJO, S.E.</p>
-                <p class="text-[11px] text-slate-500 -mt-1 font-sans">Ketua RT 01 Periode 2024 - 2027</p>
+                <p class="font-bold tracking-[0.2em] uppercase">( M A N S U R )</p>
             </div>
         </div>
 
-        <!-- Catatan Kaki Dokumen Digital -->
-        <div class="mt-12 pt-4 border-t border-slate-200 text-[10px] text-slate-400 flex items-center justify-between font-sans">
-            <span>Dokumen resmi diterbitkan melalui Sistem Digital E-KAS RT.</span>
-            <span>ID Berkas: RT01-SRT-{{ sprintf('%05d', $pengaduan->id) }}</span>
+        <!-- Catatan Kaki Sistem Digital -->
+        <div class="no-print mt-10 pt-3 border-t border-slate-200 text-[10px] text-slate-400 flex items-center justify-between sans">
+            <span>Template Resmi Surat Pengantar Utan Jaya RT.009 RW.03 • E-KAS RT</span>
+            <span>ID Berkas: RT009-SRT-{{ sprintf('%05d', $pengaduan->id) }}</span>
         </div>
 
     </div>

@@ -8,6 +8,7 @@ use App\Models\Warga;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class SuratController extends Controller
 {
@@ -36,23 +37,39 @@ class SuratController extends Controller
                 $warga = $item->warga ?: ($item->warga_id ? null : Warga::where('nama_lengkap', $item->nama_pengaju)->first());
                 $namaPengajuDisplay = $item->warga ? $item->warga->nama_lengkap : ($item->warga_id === null ? 'Warga Telah Dihapus' : ($item->nama_pengaju ?: 'Warga Telah Dihapus'));
 
+                $ttlDefault = '';
+                if ($warga) {
+                    $tglStr = $warga->tanggal_lahir ? $warga->tanggal_lahir->translatedFormat('d F Y') : '';
+                    $ttlDefault = trim(($warga->tempat_lahir ?? '') . ($warga->tempat_lahir && $tglStr ? ', ' : '') . $tglStr);
+                }
+
                 return [
                     'id' => $item->id,
                     'nomor_surat' => $item->nomor_surat ?: $item->nomor_surat_display,
                     'nama_pengaju' => $namaPengajuDisplay,
+                    'tempat_tanggal_lahir' => $item->tempat_tanggal_lahir ?: ($ttlDefault ?: '-'),
+                    'agama' => $item->agama ?: ($warga?->agama ?: '-'),
+                    'pekerjaan' => $item->pekerjaan ?: ($warga?->pekerjaan ?: '-'),
+                    'jenis_kelamin' => $item->jenis_kelamin ?: ($warga?->jenis_kelamin ?: '-'),
+                    'no_kk' => $item->no_kk ?: ($warga?->no_kk ?: ($warga?->berkasKk?->nomor_kk ?: '-')),
+                    'nik' => $item->nik ?: ($warga?->nik ?: '-'),
+                    'kewarganegaraan' => $item->kewarganegaraan ?: ($warga?->kewarganegaraan ?: 'Indonesia'),
+                    'status_perkawinan' => $item->status_perkawinan ?: ($warga?->status_perkawinan ?: '-'),
                     'nomor_rumah' => $item->nomor_rumah,
                     'nomor_whatsapp' => $item->nomor_whatsapp ?: ($warga?->no_hp ?: '-'),
                     'jenis_surat' => $item->jenis_surat,
                     'tujuan_surat' => $item->tujuan_surat ?: '-',
                     'keterangan_detail' => $item->keterangan_detail ?: '-',
+                    'maksud_surat' => is_array($item->maksud_surat) ? $item->maksud_surat : [],
                     'keperluan' => $item->keperluan,
                     'tanggal' => $item->created_at ? $item->created_at->format('Y-m-d') : '-',
+                    'tanggal_lengkap' => $item->created_at ? $item->created_at->translatedFormat('d F Y') : '-',
                     'tanggal_formatted' => $item->created_at ? $item->created_at->translatedFormat('d M Y') : '-',
                     'status' => $item->status,
                     'status_label' => $item->status_label,
                     'catatan' => $item->catatan ?: '-',
                     'cetak_url' => route('admin.surat.cetak', $item->id),
-                    'nik_pemohon' => $warga?->nik ?: '-',
+                    'nik_pemohon' => $item->nik ?: ($warga?->nik ?: '-'),
                     'no_hp_pemohon' => $item->nomor_whatsapp ?: ($warga?->no_hp ?: ''),
                     'blok_pemohon' => $warga?->blok ?: ($item->nomor_rumah ?: '-'),
                     'status_tinggal' => $warga?->status_tinggal ?: 'tetap',
@@ -92,6 +109,14 @@ class SuratController extends Controller
             'nama_pengaju' => 'required|string|max:100',
             'nomor_rumah' => 'required|string|max:50',
             'nomor_whatsapp' => 'nullable|string|max:20',
+            'tempat_tanggal_lahir' => 'nullable|string|max:150',
+            'agama' => 'nullable|string|max:50',
+            'pekerjaan' => 'nullable|string|max:100',
+            'jenis_kelamin' => 'nullable|string|max:30',
+            'no_kk' => 'nullable|string|max:30',
+            'nik' => 'nullable|string|max:30',
+            'kewarganegaraan' => 'nullable|string|max:50',
+            'status_perkawinan' => 'nullable|string|max:50',
             'jenis_surat' => 'required|string|max:100',
             'tujuan_surat' => 'nullable|string|max:255',
             'keterangan_detail' => 'nullable|string',
@@ -107,20 +132,38 @@ class SuratController extends Controller
             ->orWhere('no_hp', $validated['nomor_whatsapp'] ?? '')
             ->first();
 
-        $surat = Administrasi::create([
+        $defaultTtl = '';
+        if ($warga) {
+            $tglStr = $warga->tanggal_lahir ? $warga->tanggal_lahir->translatedFormat('d F Y') : '';
+            $defaultTtl = trim(($warga->tempat_lahir ?? '') . ($warga->tempat_lahir && $tglStr ? ', ' : '') . $tglStr);
+        }
+
+        $maksudList = [$validated['jenis_surat'] . ($validated['keperluan'] ? ' (' . $validated['keperluan'] . ')' : '')];
+
+        $adminCols = array_flip(Schema::getColumnListing('administrasis'));
+        $surat = Administrasi::create(array_intersect_key([
             'user_id' => $warga?->user_id,
             'warga_id' => $warga?->id,
             'nama_pengaju' => $validated['nama_pengaju'],
+            'tempat_tanggal_lahir' => $validated['tempat_tanggal_lahir'] ?? ($defaultTtl ?: null),
+            'agama' => $validated['agama'] ?? $warga?->agama,
+            'pekerjaan' => $validated['pekerjaan'] ?? $warga?->pekerjaan,
+            'jenis_kelamin' => $validated['jenis_kelamin'] ?? $warga?->jenis_kelamin,
+            'no_kk' => $validated['no_kk'] ?? ($warga?->no_kk ?: $warga?->berkasKk?->nomor_kk),
+            'nik' => $validated['nik'] ?? $warga?->nik,
+            'kewarganegaraan' => $validated['kewarganegaraan'] ?? ($warga?->kewarganegaraan ?: 'Indonesia'),
+            'status_perkawinan' => $validated['status_perkawinan'] ?? $warga?->status_perkawinan,
             'nomor_rumah' => $validated['nomor_rumah'],
             'nomor_whatsapp' => $validated['nomor_whatsapp'] ?? ($warga?->no_hp ?? null),
             'jenis_surat' => $validated['jenis_surat'],
             'tujuan_surat' => $validated['tujuan_surat'] ?? null,
             'keterangan_detail' => $validated['keterangan_detail'] ?? null,
+            'maksud_surat' => $maksudList,
             'keperluan' => $validated['keperluan'],
             'nomor_surat' => $validated['nomor_surat'] ?: null,
             'catatan' => $validated['catatan'] ?: '-',
             'status' => $status,
-        ]);
+        ], $adminCols));
 
         // Jika nomor surat belum diisi, generate otomatis
         if (empty($surat->nomor_surat)) {
@@ -129,20 +172,31 @@ class SuratController extends Controller
         }
 
         // Sinkronkan ke tabel Pengaduan agar Portal Warga juga terhubung
-        Pengaduan::create([
+        $pengaduanCols = array_flip(Schema::getColumnListing('pengaduans'));
+        Pengaduan::create(array_intersect_key([
             'user_id' => $warga?->user_id,
             'warga_id' => $warga?->id,
+            'administrasi_id' => $surat->id,
             'nomor_rumah' => $surat->nomor_rumah,
             'nama_pelapor' => $surat->nama_pengaju,
+            'tempat_tanggal_lahir' => $surat->tempat_tanggal_lahir,
+            'agama' => $surat->agama,
+            'pekerjaan' => $surat->pekerjaan,
+            'jenis_kelamin' => $surat->jenis_kelamin,
+            'no_kk' => $surat->no_kk,
+            'nik' => $surat->nik,
+            'kewarganegaraan' => $surat->kewarganegaraan,
+            'status_perkawinan' => $surat->status_perkawinan,
             'nomor_whatsapp' => $surat->nomor_whatsapp,
             'kategori' => 'Administrasi Surat',
             'judul_laporan' => $surat->jenis_surat,
             'isi_laporan' => $surat->keperluan,
             'tujuan_surat' => $surat->tujuan_surat,
             'keterangan_detail' => $surat->keterangan_detail,
+            'maksud_surat' => $maksudList,
             'status' => $status === 'disetujui' ? 'selesai' : 'diterima',
             'selesai_at' => $status === 'disetujui' ? Carbon::now() : null,
-        ]);
+        ], $pengaduanCols));
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -237,12 +291,16 @@ class SuratController extends Controller
         $surat->save();
 
         // Sinkronkan ke Pengaduan warga: jika disetujui, status di portal warga otomatis jadi 'selesai'
-        Pengaduan::where('judul_laporan', $surat->jenis_surat)
-            ->where('nomor_rumah', $surat->nomor_rumah)
-            ->update([
-                'status' => $status === 'disetujui' ? 'selesai' : ($status === 'ditolak' ? 'diproses' : 'diterima'),
-                'selesai_at' => $status === 'disetujui' ? Carbon::now() : null,
-            ]);
+        $hasAdminIdCol = Schema::hasColumn('pengaduans', 'administrasi_id');
+        $pengaduanQuery = $hasAdminIdCol ? Pengaduan::where('administrasi_id', $surat->id) : null;
+        if (!$pengaduanQuery || !$pengaduanQuery->exists()) {
+            $pengaduanQuery = Pengaduan::where('judul_laporan', $surat->jenis_surat)
+                ->where('nomor_rumah', $surat->nomor_rumah);
+        }
+        $pengaduanQuery->update([
+            'status' => $status === 'disetujui' ? 'selesai' : ($status === 'ditolak' ? 'diproses' : 'diterima'),
+            'selesai_at' => $status === 'disetujui' ? Carbon::now() : null,
+        ]);
 
         $msg = "Status surat \"{$surat->jenis_surat}\" ({$surat->nama_pengaju}) berhasil diperbarui menjadi {$surat->status_label}.";
 
@@ -316,25 +374,44 @@ class SuratController extends Controller
         $surat->save();
 
         // Sinkronkan ke model Pengaduan agar akun pemohon di Portal Warga langsung mendapat status 'selesai' dan tombol download surat
-        $aduan = Pengaduan::where('judul_laporan', $surat->jenis_surat)
-            ->where('nomor_rumah', $surat->nomor_rumah)
-            ->first();
+        $pengaduanCols = array_flip(Schema::getColumnListing('pengaduans'));
+        $hasAdminIdCol = isset($pengaduanCols['administrasi_id']);
+        $aduan = ($hasAdminIdCol ? Pengaduan::where('administrasi_id', $surat->id)->first() : null)
+            ?: Pengaduan::where('judul_laporan', $surat->jenis_surat)
+                ->where('nomor_rumah', $surat->nomor_rumah)
+                ->first();
 
         if ($aduan) {
-            $aduan->update([
+            $aduan->update(array_intersect_key([
+                'administrasi_id' => $surat->id,
                 'status' => 'selesai',
                 'selesai_at' => Carbon::now(),
-            ]);
+            ], $pengaduanCols));
         } else {
-            Pengaduan::create([
+            Pengaduan::create(array_intersect_key([
+                'user_id' => $surat->user_id,
+                'warga_id' => $surat->warga_id,
+                'administrasi_id' => $surat->id,
                 'nomor_rumah' => $surat->nomor_rumah,
                 'nama_pelapor' => $surat->nama_pengaju,
+                'tempat_tanggal_lahir' => $surat->tempat_tanggal_lahir,
+                'agama' => $surat->agama,
+                'pekerjaan' => $surat->pekerjaan,
+                'jenis_kelamin' => $surat->jenis_kelamin,
+                'no_kk' => $surat->no_kk,
+                'nik' => $surat->nik,
+                'kewarganegaraan' => $surat->kewarganegaraan,
+                'status_perkawinan' => $surat->status_perkawinan,
+                'nomor_whatsapp' => $surat->nomor_whatsapp,
                 'kategori' => 'Administrasi Surat',
                 'judul_laporan' => $surat->jenis_surat,
                 'isi_laporan' => $surat->keperluan,
+                'tujuan_surat' => $surat->tujuan_surat,
+                'keterangan_detail' => $surat->keterangan_detail,
+                'maksud_surat' => $surat->maksud_surat,
                 'status' => 'selesai',
                 'selesai_at' => Carbon::now(),
-            ]);
+            ], $pengaduanCols));
         }
 
         $warga = Warga::where('nama_lengkap', $surat->nama_pengaju)
@@ -348,7 +425,7 @@ class SuratController extends Controller
         }
 
         $cetakUrl = route('admin.surat.cetak', $surat->id);
-        $pesanTeks = $request->pesan ?: "Yth. {$surat->nama_pengaju},\n\nPermohonan {$surat->jenis_surat} Anda (Nomor: {$surat->nomor_surat}) telah selesai diterbitkan dan disetujui oleh Pengurus RT 01.\n\nKeperluan: {$surat->keperluan}\nDokumen resmi dapat dilihat dan diunduh melalui tautan berikut:\n{$cetakUrl}\n\nTerima kasih.\nPengurus RT 01 RW 06";
+        $pesanTeks = $request->pesan ?: "Yth. {$surat->nama_pengaju},\n\nPermohonan {$surat->jenis_surat} Anda (Nomor: {$surat->nomor_surat}) telah selesai diterbitkan dan disetujui oleh Pengurus RT.009 RW.03 Utan Jaya, Kel. Pondok Jaya.\n\nKeperluan: {$surat->keperluan}\nDokumen resmi dapat dilihat dan diunduh melalui tautan berikut:\n{$cetakUrl}\n\nTerima kasih.\nPengurus RT.009 RW.03 Utan Jaya";
 
         $waUrl = !empty($cleanPhone) ? "https://wa.me/{$cleanPhone}?text=" . urlencode($pesanTeks) : null;
 
@@ -388,12 +465,22 @@ class SuratController extends Controller
         $pengaduan = (object)[
             'id' => $surat->id,
             'nama_pelapor' => $namaPelaporDisplay,
+            'tempat_tanggal_lahir' => $surat->tempat_tanggal_lahir,
+            'agama' => $surat->agama,
+            'pekerjaan' => $surat->pekerjaan,
+            'jenis_kelamin' => $surat->jenis_kelamin,
+            'no_kk' => $surat->no_kk,
+            'nik' => $surat->nik,
+            'kewarganegaraan' => $surat->kewarganegaraan,
+            'status_perkawinan' => $surat->status_perkawinan,
             'nomor_rumah' => $surat->nomor_rumah,
             'nomor_whatsapp' => $surat->nomor_whatsapp,
             'judul_laporan' => $surat->jenis_surat,
             'tujuan_surat' => $surat->tujuan_surat,
             'keterangan_detail' => $surat->keterangan_detail,
+            'maksud_surat' => $surat->maksud_surat,
             'isi_laporan' => $surat->keperluan,
+            'status' => $surat->status,
             'selesai_at' => $surat->updated_at,
         ];
 

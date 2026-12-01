@@ -162,9 +162,15 @@
                                         <div class="font-bold text-slate-800 line-clamp-1 flex items-center gap-1.5">
                                             <span>{{ $item->judul_laporan }}</span>
                                             @if($item->foto_lampiran || $item->foto)
-                                                <a href="{{ asset('storage/' . ($item->foto_lampiran ?: $item->foto)) }}" target="_blank" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-50 text-sky-700 border border-sky-200 shrink-0 hover:bg-sky-100 transition" title="Lihat Foto Bukti">
+                                                <a href="{{ asset('storage/' . ($item->foto_lampiran ?: $item->foto)) }}" target="_blank" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-50 text-sky-700 border border-sky-200 shrink-0 hover:bg-sky-100 transition" title="Lihat Foto Bukti Aduan">
                                                     <span>📷</span>
                                                     <span>Foto</span>
+                                                </a>
+                                            @endif
+                                            @if($item->foto_bukti_selesai)
+                                                <a href="{{ asset('storage/' . $item->foto_bukti_selesai) }}" target="_blank" class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0 hover:bg-emerald-100 transition" title="Lihat Bukti Foto Selesai Dilaksanakan">
+                                                    <span>✅</span>
+                                                    <span>Bukti Selesai</span>
                                                 </a>
                                             @endif
                                         </div>
@@ -317,13 +323,21 @@
                         </div>
                     </div>
 
-                    <a href="{{ route('public.dashboard') }}#layanan-warga" 
-                       class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-2xs shrink-0 self-start sm:self-auto">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
-                        </svg>
-                        <span>Ajukan Surat Baru</span>
-                    </a>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
+                        <button type="button"
+                                @click="openTemplateSuratModal(null)"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition border border-slate-200 cursor-pointer">
+                            <span>📄</span>
+                            <span>Lihat Template Surat</span>
+                        </button>
+                        <a href="{{ route('public.dashboard') }}#layanan-warga" 
+                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-2xs">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            <span>Ajukan Surat Baru</span>
+                        </a>
+                    </div>
                 </div>
 
                 <!-- Tabel Riwayat Pengajuan Surat -->
@@ -378,20 +392,43 @@
 
                                     <!-- Tombol Download / Cetak Surat -->
                                     <td class="px-5 py-3.5 text-center whitespace-nowrap">
-                                        @if(strtolower($surat->status) === 'selesai')
-                                            <a href="{{ route('warga.surat.download', $surat->id) }}" 
-                                               target="_blank"
-                                               class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-2xs">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                                                </svg>
-                                                <span>Unduh / Cetak Surat</span>
-                                            </a>
-                                        @else
-                                            <span class="inline-flex items-center gap-1 text-slate-400 text-xs italic">
-                                                <span>⏳</span> Menunggu Selesai
-                                            </span>
-                                        @endif
+                                        @php
+                                            $suratPreviewPayload = [
+                                                'nomor_surat' => ($surat->getAttribute('administrasi_id') ? $surat->administrasi?->nomor_surat : null) ?: sprintf('%03d/RT.009/03/%s/%s', $surat->id, [1=>'I',2=>'II',3=>'III',4=>'IV',5=>'V',6=>'VI',7=>'VII',8=>'VIII',9=>'IX',10=>'X',11=>'XI',12=>'XII'][(int)($surat->created_at?->format('n') ?? date('n'))], $surat->created_at?->format('Y') ?? date('Y')),
+                                                'nama_pelapor' => $surat->nama_pelapor ?: ($wargaProfile?->nama_lengkap ?? Auth::user()->name),
+                                                'tempat_tanggal_lahir' => $surat->tempat_tanggal_lahir ?: ($wargaProfile ? trim(($wargaProfile->tempat_lahir ?? '') . ($wargaProfile->tempat_lahir && $wargaProfile->tanggal_lahir ? ', ' : '') . ($wargaProfile->tanggal_lahir ? $wargaProfile->tanggal_lahir->translatedFormat('d F Y') : '')) : '-'),
+                                                'agama' => $surat->agama ?: ($wargaProfile?->agama ?? '-'),
+                                                'pekerjaan' => $surat->pekerjaan ?: ($wargaProfile?->pekerjaan ?? '-'),
+                                                'jenis_kelamin' => $surat->jenis_kelamin ?: ($wargaProfile?->jenis_kelamin ?? '-'),
+                                                'no_kk' => $surat->no_kk ?: ($wargaProfile?->no_kk ?? '-'),
+                                                'nik' => $surat->nik ?: ($wargaProfile?->nik ?? '-'),
+                                                'kewarganegaraan' => $surat->kewarganegaraan ?: ($wargaProfile?->kewarganegaraan ?? 'Indonesia'),
+                                                'status_perkawinan' => $surat->status_perkawinan ?: ($wargaProfile?->status_perkawinan ?? '-'),
+                                                'nomor_rumah' => $surat->nomor_rumah ?: ($wargaProfile?->nomor_rumah ?? '-'),
+                                                'maksud_surat' => is_array($surat->maksud_surat) && count($surat->maksud_surat) ? $surat->maksud_surat : [trim($surat->judul_laporan . ($surat->isi_laporan && $surat->isi_laporan !== $surat->judul_laporan ? ' — ' . $surat->isi_laporan : ''))],
+                                                'tanggal' => $surat->created_at ? $surat->created_at->translatedFormat('d F Y') : now()->translatedFormat('d F Y'),
+                                                'status' => strtolower($surat->status),
+                                            ];
+                                        @endphp
+                                        <div class="inline-flex items-center gap-1.5">
+                                            <button type="button"
+                                                    @click="openTemplateSuratModal(@js($suratPreviewPayload))"
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] transition border border-slate-200 cursor-pointer"
+                                                    title="Pratinjau Dokumen Surat">
+                                                <span>👁️</span>
+                                                <span>Pratinjau</span>
+                                            </button>
+                                            @if(strtolower($surat->status) === 'selesai')
+                                                <a href="{{ route('warga.surat.download', $surat->id) }}" 
+                                                   target="_blank"
+                                                   class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-2xs">
+                                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                                    </svg>
+                                                    <span>Unduh / Cetak Surat</span>
+                                                </a>
+                                            @endif
+                                        </div>
                                     </td>
                                 </tr>
                             @empty
@@ -516,6 +553,123 @@
             </div>
         </div>
 
+        <!-- ========================================================================= -->
+        <!-- MODAL PRATINJAU TEMPLATE SURAT PENGANTAR UTAN JAYA RT.009 RW.03           -->
+        <!-- ========================================================================= -->
+        <div x-show="isTemplateSuratModalOpen"
+             x-cloak
+             class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+             style="display: none;">
+            <div @click.away="isTemplateSuratModalOpen = false"
+                 class="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh] my-4">
+                
+                <!-- Modal Header -->
+                <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70 shrink-0">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-lg">
+                            📄
+                        </div>
+                        <div>
+                            <h3 class="text-base font-extrabold text-slate-800">Template Surat Pengantar RT.009 RW.03</h3>
+                            <p class="text-xs text-slate-500">Utan Jaya RT.009 RW.03 Kelurahan Pondok Jaya Kecamatan Cipayung Depok</p>
+                        </div>
+                    </div>
+                    <button type="button" @click="isTemplateSuratModalOpen = false" class="text-slate-400 hover:text-slate-600 text-xl font-bold p-1 cursor-pointer">&times;</button>
+                </div>
+
+                <!-- Modal Body: Lembar Surat -->
+                <div class="p-4 sm:p-6 overflow-y-auto bg-slate-100 flex-1">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-10 text-slate-900 leading-relaxed text-xs sm:text-[13px] font-serif">
+                        <!-- Kop Surat -->
+                        <div class="flex items-center gap-4 pb-2.5">
+                            <x-logo-kota-depok class="w-16 h-20 shrink-0" />
+                            <div class="flex-1 text-center space-y-0.5 pr-4">
+                                <h3 class="text-base sm:text-lg font-bold tracking-wide uppercase leading-tight text-slate-950">UTAN JAYA RT.009 RW.03</h3>
+                                <h2 class="text-sm sm:text-base font-bold tracking-wide uppercase leading-tight text-slate-950">KELURAHAN PONDOK JAYA</h2>
+                                <h2 class="text-sm sm:text-base font-bold tracking-wide uppercase leading-tight text-slate-950">KECAMATAN CIPAYUNG DEPOK</h2>
+                                <p class="text-[11px] text-slate-700 leading-tight pt-0.5">Sekretariat : Jln. Utan Jaya RT. 09/03 Pondok Jaya Cipayung Depok 16443</p>
+                            </div>
+                        </div>
+                        <div class="border-b-[3px] border-slate-950"></div>
+                        <div class="border-b border-slate-950 mt-[2px] mb-4"></div>
+
+                        <!-- Judul & Nomor -->
+                        <div class="text-center my-4 space-y-0.5">
+                            <h1 class="text-sm sm:text-base font-bold tracking-[0.16em] underline underline-offset-4 uppercase text-slate-950">SURAT PENGANTAR</h1>
+                            <p class="text-xs sm:text-[13px] text-slate-800 font-semibold">
+                                Nomor : <span class="font-mono" x-text="templateSuratItem?.nomor_surat || '....../RT.009/03/{{ ['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][(int)date('n')] }}/{{ date('Y') }}'"></span>
+                            </p>
+                        </div>
+
+                        <p class="mb-3">Yang bertanda tangan di bawah ini KETUA RT.009 RW.03 Utan Jaya ini menerangkan bahwa :</p>
+
+                        <table class="w-full my-2 text-xs sm:text-[13px] border-collapse">
+                            <tbody>
+                                <tr><td class="w-44 py-1">Nama</td><td class="w-4 text-center">:</td><td class="py-1 border-b border-dotted border-slate-600 font-bold uppercase" x-text="templateSuratItem?.nama_pelapor || '-'"></td></tr>
+                                <tr><td class="py-1">Tempat Tanggal Lahir</td><td class="text-center">:</td><td class="py-1 border-b border-dotted border-slate-600" x-text="templateSuratItem?.tempat_tanggal_lahir || '-'"></td></tr>
+                                <tr><td class="py-1">Agama</td><td class="text-center">:</td><td class="py-1 border-b border-dotted border-slate-600" x-text="templateSuratItem?.agama || '-'"></td></tr>
+                                <tr><td class="py-1">Pekerjaan</td><td class="text-center">:</td><td class="py-1 border-b border-dotted border-slate-600" x-text="templateSuratItem?.pekerjaan || '-'"></td></tr>
+                                <tr><td class="py-1">Jenis Kelamin</td><td class="text-center">:</td><td class="py-1 border-b border-dotted border-slate-600" x-text="templateSuratItem?.jenis_kelamin || '-'"></td></tr>
+                                <tr><td class="py-1">No. KK</td><td class="text-center">:</td><td class="py-1 border-b border-dotted border-slate-600 font-mono" x-text="templateSuratItem?.no_kk || '-'"></td></tr>
+                                <tr><td class="py-1">No. KTP</td><td class="text-center">:</td><td class="py-1 border-b border-dotted border-slate-600 font-mono" x-text="templateSuratItem?.nik || '-'"></td></tr>
+                                <tr><td class="py-1">Kewarganegaraan</td><td class="text-center">:</td><td class="py-1 border-b border-dotted border-slate-600" x-text="templateSuratItem?.kewarganegaraan || 'Indonesia'"></td></tr>
+                                <tr><td class="py-1">Status Perkawinan</td><td class="text-center">:</td><td class="py-1 border-b border-dotted border-slate-600" x-text="templateSuratItem?.status_perkawinan || '-'"></td></tr>
+                                <tr class="align-top"><td class="py-1">Alamat Tempat Tinggal</td><td class="text-center">:</td><td class="py-1" x-text="templateSuratItem ? ((templateSuratItem.nomor_rumah || '').toLowerCase().includes('utan jaya') ? templateSuratItem.nomor_rumah : `Utan Jaya No. ${templateSuratItem.nomor_rumah || '....'} RT. 009/03 Kelurahan Pondok Jaya Kecamatan Cipayung – Depok. 16443`) : '-'"></td></tr>
+                            </tbody>
+                        </table>
+
+                        <p class="mt-3 mb-2">Nama tersebut di atas adalah salah seorang warga kami yang beralamat tersebut diatas dan bermaksud membuat :</p>
+                        <div class="pl-4 space-y-1.5 mb-3">
+                            <template x-for="idx in [0, 1, 2, 3, 4]" :key="idx">
+                                <div class="flex items-end gap-2">
+                                    <span class="w-4 shrink-0" x-text="(idx + 1) + '.'"></span>
+                                    <div class="flex-1 border-b border-dotted border-slate-600 min-h-[18px]"
+                                         :class="(templateSuratItem?.maksud_surat && templateSuratItem.maksud_surat[idx]) ? 'font-semibold text-slate-950' : ''"
+                                         x-text="(templateSuratItem?.maksud_surat && templateSuratItem.maksud_surat[idx]) ? templateSuratItem.maksud_surat[idx] : ''"></div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <p class="text-justify mb-6">
+                            Demikian surat pengantar ini kami buat dengan sebenarnya untuk dipergunakan sebagaimana mestinya atau seperlunya sesuai ketentuan dan Perundang-undangan yang berlaku.
+                        </p>
+
+                        <div class="grid grid-cols-2 gap-6 text-xs sm:text-[13px]">
+                            <div>
+                                <div class="mb-2 text-[11px]">
+                                    <div>No &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ..................</div>
+                                    <div>Tanggal : ..................</div>
+                                </div>
+                                <p>Mengetahui Ketua RW.03</p>
+                                <div class="h-16"></div>
+                                <p class="font-bold">( SYAMSURI HM. )</p>
+                            </div>
+                            <div class="text-center">
+                                <p>Pondok Jaya, <span x-text="templateSuratItem?.tanggal || '{{ now()->translatedFormat('d F Y') }}'"></span></p>
+                                <p class="font-bold uppercase">KETUA RT.009/03</p>
+                                <div class="h-16 flex items-center justify-center">
+                                    <template x-if="templateSuratItem?.status === 'selesai'">
+                                        <x-stempel-rt009 class="opacity-85 scale-90" />
+                                    </template>
+                                </div>
+                                <p class="font-bold tracking-[0.18em] uppercase">( M A N S U R )</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="flex items-center justify-between px-6 py-4 border-t border-slate-100 bg-white shrink-0">
+                    <button type="button" @click="isTemplateSuratModalOpen = false" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer">
+                        Tutup
+                    </button>
+                    <a href="{{ route('public.dashboard') }}#layanan-warga" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-2xs">
+                        Ajukan Surat Ini →
+                    </a>
+                </div>
+            </div>
+        </div>
+
     </div>
 
     <!-- Alpine.js Component Script untuk Rating Modal & Evaluasi Realtime 1x24 Jam -->
@@ -524,10 +678,36 @@
             return {
                 nowTime: Date.now(),
                 isRatingModalOpen: false,
+                isTemplateSuratModalOpen: false,
+                templateSuratItem: null,
                 targetItem: null,
                 selectedRating: 5,
                 hoverRating: 0,
                 ulasanText: '',
+
+                openTemplateSuratModal(item) {
+                    if (item) {
+                        this.templateSuratItem = item;
+                    } else {
+                        this.templateSuratItem = {
+                            nomor_surat: '....../RT.009/03/{{ ['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][(int)date('n')] }}/{{ date('Y') }}',
+                            nama_pelapor: @js($wargaProfile?->nama_lengkap ?? Auth::user()->name),
+                            tempat_tanggal_lahir: @js($wargaProfile ? trim(($wargaProfile->tempat_lahir ?? '') . ($wargaProfile->tempat_lahir && $wargaProfile->tanggal_lahir ? ', ' : '') . ($wargaProfile->tanggal_lahir ? $wargaProfile->tanggal_lahir->translatedFormat('d F Y') : '')) : '-'),
+                            agama: @js($wargaProfile?->agama ?? '-'),
+                            pekerjaan: @js($wargaProfile?->pekerjaan ?? '-'),
+                            jenis_kelamin: @js($wargaProfile?->jenis_kelamin ?? '-'),
+                            no_kk: @js($wargaProfile?->no_kk ?? '-'),
+                            nik: @js($wargaProfile?->nik ?? '-'),
+                            kewarganegaraan: @js($wargaProfile?->kewarganegaraan ?? 'Indonesia'),
+                            status_perkawinan: @js($wargaProfile?->status_perkawinan ?? '-'),
+                            nomor_rumah: @js($wargaProfile?->nomor_rumah ?? '-'),
+                            maksud_surat: ['(Sesuai pilihan saat mengajukan surat)'],
+                            tanggal: @js(now()->translatedFormat('d F Y')),
+                            status: 'draft'
+                        };
+                    }
+                    this.isTemplateSuratModalOpen = true;
+                },
 
                 init() {
                     // Update timer realtime setiap detik agar countdown presisi dan auto-switch bintang 5
