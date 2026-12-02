@@ -287,15 +287,26 @@
                                     <option value="Lapor Masalah Kebersihan & Sampah" {{ old('kategori_layanan') == 'Lapor Masalah Kebersihan & Sampah' ? 'selected' : '' }}>Lapor Masalah Kebersihan & Sampah</option>
                                     <option value="Lapor Gangguan Keamanan & Ketertiban" {{ old('kategori_layanan') == 'Lapor Gangguan Keamanan & Ketertiban' ? 'selected' : '' }}>Lapor Gangguan Keamanan & Ketertiban</option>
                                 </optgroup>
-                                <optgroup label="── 📄 ADMINISTRASI SURAT RT (UTAN JAYA RT.009 RW.03)">
-                                    <option value="Surat Pengantar RT" {{ old('kategori_layanan') == 'Surat Pengantar RT' ? 'selected' : '' }}>Surat Pengantar RT (Umum)</option>
-                                    <option value="Surat Pengantar KTP / Kartu Keluarga" {{ old('kategori_layanan') == 'Surat Pengantar KTP / Kartu Keluarga' ? 'selected' : '' }}>Surat Pengantar KTP / Kartu Keluarga</option>
-                                    <option value="Surat Keterangan Domisili" {{ old('kategori_layanan') == 'Surat Keterangan Domisili' ? 'selected' : '' }}>Surat Keterangan Domisili</option>
-                                    <option value="Surat Keterangan Usaha (SKU)" {{ old('kategori_layanan') == 'Surat Keterangan Usaha (SKU)' ? 'selected' : '' }}>Surat Keterangan Usaha (SKU)</option>
-                                    <option value="Surat Pengantar Nikah" {{ old('kategori_layanan') == 'Surat Pengantar Nikah' ? 'selected' : '' }}>Surat Pengantar Nikah</option>
-                                    <option value="Lain-lain" {{ old('kategori_layanan') == 'Lain-lain' ? 'selected' : '' }}>Lain-lain (Kebutuhan Khusus / Lainnya)</option>
-                                </optgroup>
+                                @auth
+                                    <optgroup label="── 📄 ADMINISTRASI SURAT RT (UTAN JAYA RT.009 RW.03)">
+                                        <option value="Surat Pengantar RT" {{ old('kategori_layanan') == 'Surat Pengantar RT' ? 'selected' : '' }}>Surat Pengantar RT (Umum)</option>
+                                        <option value="Surat Pengantar KTP / Kartu Keluarga" {{ old('kategori_layanan') == 'Surat Pengantar KTP / Kartu Keluarga' ? 'selected' : '' }}>Surat Pengantar KTP / Kartu Keluarga</option>
+                                        <option value="Surat Keterangan Domisili" {{ old('kategori_layanan') == 'Surat Keterangan Domisili' ? 'selected' : '' }}>Surat Keterangan Domisili</option>
+                                        <option value="Surat Keterangan Usaha (SKU)" {{ old('kategori_layanan') == 'Surat Keterangan Usaha (SKU)' ? 'selected' : '' }}>Surat Keterangan Usaha (SKU)</option>
+                                        <option value="Surat Pengantar Nikah" {{ old('kategori_layanan') == 'Surat Pengantar Nikah' ? 'selected' : '' }}>Surat Pengantar Nikah</option>
+                                        <option value="Lain-lain" {{ old('kategori_layanan') == 'Lain-lain' ? 'selected' : '' }}>Lain-lain (Kebutuhan Khusus / Lainnya)</option>
+                                    </optgroup>
+                                @endauth
                             </select>
+                            @guest
+                                <p class="text-[11px] text-slate-500 mt-1.5">
+                                    Pengunjung tanpa login hanya dapat mengirim <strong>Pengaduan Lingkungan</strong>. Untuk pengajuan <strong>Surat Pengantar RT</strong>, silakan
+                                    <a href="{{ route('login') }}" class="text-blue-600 hover:underline font-semibold">Masuk Portal</a>
+                                    @if (Route::has('register'))
+                                        atau <a href="{{ route('register') }}" class="text-blue-600 hover:underline font-semibold">Daftar Warga</a>
+                                    @endif.
+                                </p>
+                            @endguest
                         </div>
 
                         <!-- Form Dinamis Khusus Opsi 'Lain-lain' (Tujuan Surat & Keterangan Detail) -->
@@ -463,8 +474,8 @@
                                             <div class="text-[9px] sm:text-[10px] text-slate-700 mt-0.5">Sekretariat : Jln. Utan Jaya RT. 09/03 Pondok Jaya Cipayung Depok 16443</div>
                                         </div>
                                     </div>
-                                    <div class="border-b-2 border-slate-900"></div>
-                                    <div class="border-b border-slate-900 mt-[1.5px] mb-3"></div>
+                                    <div style="border-bottom: 2px solid #0f172a;"></div>
+                                    <div style="border-bottom: 1px solid #0f172a; margin-top: 2px; margin-bottom: 12px;"></div>
 
                                     <!-- Judul -->
                                     <div class="text-center mb-3">
@@ -509,7 +520,7 @@
                                             <div class="font-bold">( SYAMSURI HM. )</div>
                                         </div>
                                         <div class="text-center">
-                                            <div>Pondok Jaya, {{ now()->translatedFormat('d F Y') }}</div>
+                                            <div>Pondok Jaya, {{ now()->locale('id')->translatedFormat('d F Y') }}</div>
                                             <div class="font-bold">KETUA RT.009/03</div>
                                             <div class="h-8 flex items-center justify-center text-[9px] text-slate-400 italic">[Disahkan setelah disetujui RT]</div>
                                             <div class="font-bold tracking-widest">( M A N S U R )</div>

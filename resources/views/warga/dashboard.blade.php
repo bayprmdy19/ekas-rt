@@ -590,12 +590,12 @@
                                 <p class="text-[11px] text-slate-700 leading-tight pt-0.5">Sekretariat : Jln. Utan Jaya RT. 09/03 Pondok Jaya Cipayung Depok 16443</p>
                             </div>
                         </div>
-                        <div class="border-b-[3px] border-slate-950"></div>
-                        <div class="border-b border-slate-950 mt-[2px] mb-4"></div>
+                        <div style="border-bottom: 3px solid #0f172a;"></div>
+                        <div style="border-bottom: 1px solid #0f172a; margin-top: 2px; margin-bottom: 16px;"></div>
 
                         <!-- Judul & Nomor -->
                         <div class="text-center my-4 space-y-0.5">
-                            <h1 class="text-sm sm:text-base font-bold tracking-[0.16em] underline underline-offset-4 uppercase text-slate-950">SURAT PENGANTAR</h1>
+                            <h1 class="text-sm sm:text-base font-bold underline underline-offset-4 uppercase text-slate-950" style="letter-spacing: 0.16em;">SURAT PENGANTAR</h1>
                             <p class="text-xs sm:text-[13px] text-slate-800 font-semibold">
                                 Nomor : <span class="font-mono" x-text="templateSuratItem?.nomor_surat || '....../RT.009/03/{{ ['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'][(int)date('n')] }}/{{ date('Y') }}'"></span>
                             </p>
@@ -645,14 +645,14 @@
                                 <p class="font-bold">( SYAMSURI HM. )</p>
                             </div>
                             <div class="text-center">
-                                <p>Pondok Jaya, <span x-text="templateSuratItem?.tanggal || '{{ now()->translatedFormat('d F Y') }}'"></span></p>
+                                <p>Pondok Jaya, <span x-text="templateSuratItem?.tanggal || '{{ now()->locale('id')->translatedFormat('d F Y') }}'"></span></p>
                                 <p class="font-bold uppercase">KETUA RT.009/03</p>
                                 <div class="h-16 flex items-center justify-center">
                                     <template x-if="templateSuratItem?.status === 'selesai'">
                                         <x-stempel-rt009 class="opacity-85 scale-90" />
                                     </template>
                                 </div>
-                                <p class="font-bold tracking-[0.18em] uppercase">( M A N S U R )</p>
+                                <p class="font-bold uppercase" style="letter-spacing: 0.18em;">( M A N S U R )</p>
                             </div>
                         </div>
                     </div>

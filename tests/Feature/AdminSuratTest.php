@@ -134,7 +134,7 @@ class AdminSuratTest extends TestCase
 
     public function test_warga_can_submit_surat_pengantar_with_template_fields(): void
     {
-        $response = $this->post(route('layanan.warga'), [
+        $response = $this->actingAs($this->wargaUser)->post(route('layanan.warga'), [
             'kategori_layanan' => 'Surat Pengantar KTP / Kartu Keluarga',
             'nama_pemohon' => 'Ahmad Fauzi',
             'nomor_rumah' => 'No. 14',
@@ -152,13 +152,43 @@ class AdminSuratTest extends TestCase
 
         $response->assertRedirect();
         $this->assertDatabaseHas('administrasis', [
-            'nama_pengaju' => 'Ahmad Fauzi',
+            'nama_pengaju' => 'Warga Biasa',
             'agama' => 'Islam',
             'pekerjaan' => 'Karyawan Swasta',
             'jenis_kelamin' => 'Laki-laki',
             'no_kk' => '3276010101920001',
             'nik' => '3276010101920002',
             'status_perkawinan' => 'Kawin',
+        ]);
+    }
+
+    public function test_guest_cannot_submit_surat_and_can_submit_pengaduan_lingkungan(): void
+    {
+        $blockedResponse = $this->post(route('layanan.warga'), [
+            'kategori_layanan' => 'Surat Pengantar RT',
+            'nama_pemohon' => 'Tamu Tanpa Login',
+            'nomor_rumah' => 'Blok A No. 12',
+            'nomor_whatsapp' => '081234567890',
+        ]);
+
+        $blockedResponse->assertSessionHasErrors('kategori_layanan');
+        $this->assertDatabaseMissing('administrasis', [
+            'nama_pengaju' => 'Tamu Tanpa Login',
+        ]);
+
+        $allowedResponse = $this->post(route('layanan.warga'), [
+            'kategori_layanan' => 'Lapor Masalah Kebersihan & Sampah',
+            'nama_pemohon' => 'Tamu Tanpa Login',
+            'nomor_rumah' => 'Blok A No. 12',
+            'nomor_whatsapp' => '081234567890',
+            'deskripsi' => 'Tempat sampah di blok A penuh.',
+        ]);
+
+        $allowedResponse->assertRedirect();
+        $this->assertDatabaseHas('pengaduans', [
+            'nama_pelapor' => 'Tamu Tanpa Login',
+            'kategori' => 'Pengaduan Lingkungan',
+            'judul_laporan' => 'Lapor Masalah Kebersihan & Sampah',
         ]);
     }
 

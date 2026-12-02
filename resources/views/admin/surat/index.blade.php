@@ -6,11 +6,11 @@
                        strtolower($w->nomor_rumah) === strtolower($item->nomor_rumah);
             }));
 
-            $namaPengajuDisplay = $item->warga ? $item->warga->nama_lengkap : ($item->warga_id === null ? 'Warga Telah Dihapus' : ($item->nama_pengaju ?: 'Warga Telah Dihapus'));
+            $namaPengajuDisplay = $item->warga ? $item->warga->nama_lengkap : ($item->nama_pengaju ?: 'Warga Telah Dihapus');
 
             $ttlDefault = '';
             if ($warga) {
-                $tglStr = $warga->tanggal_lahir ? $warga->tanggal_lahir->translatedFormat('d F Y') : '';
+                $tglStr = $warga->tanggal_lahir ? $warga->tanggal_lahir->locale('id')->translatedFormat('d F Y') : '';
                 $ttlDefault = trim(($warga->tempat_lahir ?? '') . ($warga->tempat_lahir && $tglStr ? ', ' : '') . $tglStr);
             }
 
@@ -27,7 +27,7 @@
                 'id' => $item->id,
                 'nomor_surat' => $item->nomor_surat ?: $item->nomor_surat_display,
                 'tanggal' => $item->created_at ? $item->created_at->format('Y-m-d') : '-',
-                'tanggal_lengkap' => $item->created_at ? $item->created_at->translatedFormat('d F Y') : '-',
+                'tanggal_lengkap' => $item->created_at ? $item->created_at->locale('id')->translatedFormat('d F Y') : '-',
                 'nama_pengaju' => $namaPengajuDisplay,
                 'tempat_tanggal_lahir' => $item->tempat_tanggal_lahir ?: ($ttlDefault ?: '-'),
                 'agama' => $item->agama ?: ($warga?->agama ?: '-'),
@@ -79,6 +79,19 @@
                 </a>
             </div>
         </div>
+
+        <!-- Peringatan Jika Migrasi Kolom Surat Belum Dijalankan -->
+        @if(!\Illuminate\Support\Facades\Schema::hasColumn('administrasis', 'agama'))
+            <div class="p-4 bg-amber-50 border border-amber-300 rounded-2xl text-xs text-amber-900 flex items-start gap-3 shadow-2xs">
+                <span class="text-lg leading-none">⚠️</span>
+                <div>
+                    <p class="font-bold">Database Perlu Dimigrasi (`php artisan migrate`)</p>
+                    <p class="text-[11px] text-amber-800 mt-0.5">
+                        Kolom biodata surat pengantar (`tempat_tanggal_lahir`, `agama`, `pekerjaan`, `jenis_kelamin`, `no_kk`, `nik`, `status_perkawinan`, `maksud_surat`) belum tersedia di database MySQL Anda. Jalankan perintah <code class="px-1.5 py-0.5 bg-amber-100 rounded font-mono font-bold">php artisan migrate</code> di terminal Laragon agar seluruh isian warga tersimpan dan tampil di pratinjau.
+                    </p>
+                </div>
+            </div>
+        @endif
 
         <!-- Dynamic AJAX Toast Notification -->
         <div x-show="toastMessage" 
@@ -801,7 +814,7 @@
                     <!-- Modal Body: Paper Surat View -->
                     <div class="p-4 sm:p-6 overflow-y-auto bg-slate-100 flex-1 space-y-4">
                         <!-- Lembar Kertas Dokumen Resmi UTAN JAYA RT.009 RW.03 -->
-                        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-10 text-slate-900 leading-relaxed text-xs sm:text-[13px] font-serif">
+                        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-10 text-slate-900 leading-relaxed text-xs sm:text-[13px]" style="font-family: 'Times New Roman', serif;">
                             
                             <!-- Kop Surat -->
                             <div class="flex items-center gap-4 pb-2.5">
@@ -824,12 +837,12 @@
                                 </div>
                             </div>
                             <!-- Garis Ganda Pembatas Kop Surat -->
-                            <div class="border-b-[3px] border-slate-950"></div>
-                            <div class="border-b border-slate-950 mt-[2px] mb-4"></div>
+                            <div style="border-bottom: 3px solid #0f172a;"></div>
+                            <div style="border-bottom: 1px solid #0f172a; margin-top: 2px; margin-bottom: 16px;"></div>
 
                             <!-- Judul & Nomor Surat -->
                             <div class="text-center my-4 space-y-0.5">
-                                <h1 class="text-sm sm:text-base font-bold tracking-[0.16em] underline underline-offset-4 uppercase text-slate-950">
+                                <h1 class="text-sm sm:text-base font-bold underline underline-offset-4 uppercase text-slate-950" style="letter-spacing: 0.16em;">
                                     SURAT PENGANTAR
                                 </h1>
                                 <p class="text-xs sm:text-[13px] text-slate-800 font-semibold tracking-wide">
@@ -909,8 +922,8 @@
                                         <div class="flex items-end gap-2">
                                             <span class="w-4 shrink-0" x-text="(idx + 1) + '.'"></span>
                                             <div class="flex-1 border-b border-dotted border-slate-600 min-h-[18px]"
-                                                 :class="(selectedItem?.maksud_surat && selectedItem.maksud_surat[idx]) ? 'font-semibold text-slate-950' : ''"
-                                                 x-text="(selectedItem?.maksud_surat && selectedItem.maksud_surat[idx]) ? selectedItem.maksud_surat[idx] : ''"></div>
+                                                 :class="((selectedItem?.maksud_surat && selectedItem.maksud_surat[idx]) || (idx === 0 && selectedItem?.jenis_surat)) ? 'font-semibold text-slate-950' : ''"
+                                                 x-text="(selectedItem?.maksud_surat && selectedItem.maksud_surat[idx]) ? selectedItem.maksud_surat[idx] : (idx === 0 && selectedItem ? (selectedItem.jenis_surat + (selectedItem.keperluan && selectedItem.keperluan !== selectedItem.jenis_surat ? ' — ' + selectedItem.keperluan : '')) : '')"></div>
                                         </div>
                                     </template>
                                 </div>
@@ -953,7 +966,7 @@
                                         </template>
                                     </div>
 
-                                    <p class="font-bold tracking-[0.18em] uppercase text-slate-950">( M A N S U R )</p>
+                                    <p class="font-bold uppercase text-slate-950" style="letter-spacing: 0.18em;">( M A N S U R )</p>
                                 </div>
                             </div>
 
@@ -1393,9 +1406,20 @@
                                 tanggal: new Date().toISOString().slice(0, 10),
                                 tanggal_lengkap: 'Hari ini',
                                 nama_pengaju: data.surat.nama_pengaju,
+                                tempat_tanggal_lahir: data.surat.tempat_tanggal_lahir || '-',
+                                agama: data.surat.agama || '-',
+                                pekerjaan: data.surat.pekerjaan || '-',
+                                jenis_kelamin: data.surat.jenis_kelamin || '-',
+                                no_kk: data.surat.no_kk || '-',
+                                nik: data.surat.nik || '-',
+                                kewarganegaraan: data.surat.kewarganegaraan || 'Indonesia',
+                                status_perkawinan: data.surat.status_perkawinan || '-',
                                 nomor_rumah: data.surat.nomor_rumah,
                                 jenis_surat: data.surat.jenis_surat,
                                 keperluan: data.surat.keperluan,
+                                maksud_surat: Array.isArray(data.surat.maksud_surat) && data.surat.maksud_surat.length
+                                    ? data.surat.maksud_surat
+                                    : [data.surat.jenis_surat + (data.surat.keperluan ? ' — ' + data.surat.keperluan : '')],
                                 status: data.surat.status,
                                 status_label: data.surat.status === 'disetujui' ? 'Disetujui' : (data.surat.status === 'ditolak' ? 'Ditolak' : 'Menunggu'),
                                 catatan: data.surat.catatan || '-',

@@ -37,6 +37,12 @@ class PublicDashboardController extends Controller
                    str_contains($kategoriLayanan, 'SKU') ||
                    str_contains($kategoriLayanan, 'Nikah');
 
+        if (!$user && $isSurat) {
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['kategori_layanan' => 'Pengajuan administrasi surat hanya tersedia bagi warga yang sudah login. Silakan masuk atau daftar akun warga terlebih dahulu.']);
+        }
+
         // 1. Validasi formulir pengajuan
         $rules = [
             'kategori_layanan' => 'required|string',
@@ -133,10 +139,15 @@ class PublicDashboardController extends Controller
             $maksudInput = [$isLainLain ? ($tujuanSurat . ' - ' . $keteranganDetail) : ($kategoriLayanan . ($deskripsi && $deskripsi !== $kategoriLayanan ? ' (' . $deskripsi . ')' : ''))];
         }
 
+        // Pastikan kolom biodata surat pengantar tersedia di DB sebelum menyimpan
+        if ($isSurat) {
+            Administrasi::ensureSuratColumnsExist();
+        }
+
         // Lengkapi biodata surat dari request atau fallback profil warga
         $defaultTtl = '';
         if ($warga) {
-            $tglStr = $warga->tanggal_lahir ? $warga->tanggal_lahir->translatedFormat('d F Y') : '';
+            $tglStr = $warga->tanggal_lahir ? $warga->tanggal_lahir->locale('id')->translatedFormat('d F Y') : '';
             $defaultTtl = trim(($warga->tempat_lahir ?? '') . ($warga->tempat_lahir && $tglStr ? ', ' : '') . $tglStr);
         }
         $ttl = trim((string) ($request->input('tempat_tanggal_lahir') ?: $defaultTtl));

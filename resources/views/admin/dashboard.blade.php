@@ -358,7 +358,7 @@
                     <tbody class="divide-y divide-slate-100 text-slate-700">
                         @forelse ($suratTerbaru as $surat)
                             @php
-                                $pemohonDisplay = $surat->warga ? $surat->warga->nama_lengkap : ($surat->warga_id === null ? 'Warga Telah Dihapus' : ($surat->nama_pengaju ?: 'Warga Telah Dihapus'));
+                                $pemohonDisplay = $surat->warga ? $surat->warga->nama_lengkap : ($surat->nama_pengaju ?: 'Warga Telah Dihapus');
                                 $waDisplay = $surat->nomor_whatsapp ?: ($surat->warga?->no_hp ?: '-');
                             @endphp
                             <tr class="hover:bg-slate-50/70">

@@ -21,6 +21,8 @@ class SuratController extends Controller
             return redirect()->route('warga.dashboard')->with('error', 'Akses khusus untuk Pengurus RT.');
         }
 
+        Administrasi::ensureSuratColumnsExist();
+
         $surats = Administrasi::orderBy('created_at', 'desc')->get();
 
         // Ringkasan data metrik
@@ -35,12 +37,21 @@ class SuratController extends Controller
         if ($request->wantsJson() || $request->ajax()) {
             $formattedSurats = $surats->map(function ($item) {
                 $warga = $item->warga ?: ($item->warga_id ? null : Warga::where('nama_lengkap', $item->nama_pengaju)->first());
-                $namaPengajuDisplay = $item->warga ? $item->warga->nama_lengkap : ($item->warga_id === null ? 'Warga Telah Dihapus' : ($item->nama_pengaju ?: 'Warga Telah Dihapus'));
+                $namaPengajuDisplay = $item->warga ? $item->warga->nama_lengkap : ($item->nama_pengaju ?: 'Warga Telah Dihapus');
 
                 $ttlDefault = '';
                 if ($warga) {
-                    $tglStr = $warga->tanggal_lahir ? $warga->tanggal_lahir->translatedFormat('d F Y') : '';
+                    $tglStr = $warga->tanggal_lahir ? $warga->tanggal_lahir->locale('id')->translatedFormat('d F Y') : '';
                     $ttlDefault = trim(($warga->tempat_lahir ?? '') . ($warga->tempat_lahir && $tglStr ? ', ' : '') . $tglStr);
+                }
+
+                $maksudList = is_array($item->maksud_surat) ? array_values(array_filter($item->maksud_surat)) : [];
+                if (empty($maksudList)) {
+                    $firstMaksud = trim(($item->jenis_surat ?: 'Surat Pengantar RT') . ($item->keperluan && $item->keperluan !== $item->jenis_surat ? ' — ' . $item->keperluan : ''));
+                    if (!empty($item->tujuan_surat) && $item->tujuan_surat !== '-') {
+                        $firstMaksud .= ' (Tujuan: ' . $item->tujuan_surat . ')';
+                    }
+                    $maksudList = [$firstMaksud];
                 }
 
                 return [
@@ -60,11 +71,11 @@ class SuratController extends Controller
                     'jenis_surat' => $item->jenis_surat,
                     'tujuan_surat' => $item->tujuan_surat ?: '-',
                     'keterangan_detail' => $item->keterangan_detail ?: '-',
-                    'maksud_surat' => is_array($item->maksud_surat) ? $item->maksud_surat : [],
+                    'maksud_surat' => $maksudList,
                     'keperluan' => $item->keperluan,
                     'tanggal' => $item->created_at ? $item->created_at->format('Y-m-d') : '-',
-                    'tanggal_lengkap' => $item->created_at ? $item->created_at->translatedFormat('d F Y') : '-',
-                    'tanggal_formatted' => $item->created_at ? $item->created_at->translatedFormat('d M Y') : '-',
+                    'tanggal_lengkap' => $item->created_at ? $item->created_at->locale('id')->translatedFormat('d F Y') : '-',
+                    'tanggal_formatted' => $item->created_at ? $item->created_at->locale('id')->translatedFormat('d M Y') : '-',
                     'status' => $item->status,
                     'status_label' => $item->status_label,
                     'catatan' => $item->catatan ?: '-',
@@ -104,6 +115,8 @@ class SuratController extends Controller
         if (!Auth::check() || !Auth::user()->isAdmin()) {
             return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
         }
+
+        Administrasi::ensureSuratColumnsExist();
 
         $validated = $request->validate([
             'nama_pengaju' => 'required|string|max:100',
@@ -218,6 +231,8 @@ class SuratController extends Controller
             return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
         }
 
+        Administrasi::ensureSuratColumnsExist();
+
         $validated = $request->validate([
             'nama_pengaju' => 'required|string|max:100',
             'nomor_rumah' => 'required|string|max:50',
@@ -268,6 +283,8 @@ class SuratController extends Controller
         if (!Auth::check() || !Auth::user()->isAdmin()) {
             return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
         }
+
+        Administrasi::ensureSuratColumnsExist();
 
         $validated = $request->validate([
             'status' => 'required|in:menunggu,pending,disetujui,ditolak',
@@ -330,6 +347,8 @@ class SuratController extends Controller
             return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
         }
 
+        Administrasi::ensureSuratColumnsExist();
+
         $surat = Administrasi::findOrFail($id);
         $jenis = $surat->jenis_surat;
         $surat->delete();
@@ -352,6 +371,8 @@ class SuratController extends Controller
         if (!Auth::check() || !Auth::user()->isAdmin()) {
             return response()->json(['success' => false, 'message' => 'Akses ditolak.'], 403);
         }
+
+        Administrasi::ensureSuratColumnsExist();
 
         $surat = Administrasi::findOrFail($id);
 
@@ -456,10 +477,12 @@ class SuratController extends Controller
             return redirect()->route('warga.dashboard')->with('error', 'Akses ditolak.');
         }
 
+        Administrasi::ensureSuratColumnsExist();
+
         $surat = Administrasi::findOrFail($id);
         $wargaProfile = $surat->warga ?: ($surat->warga_id ? null : Warga::where('nama_lengkap', $surat->nama_pengaju)->first());
 
-        $namaPelaporDisplay = $surat->warga ? $surat->warga->nama_lengkap : ($surat->warga_id === null ? 'Warga Telah Dihapus' : ($surat->nama_pengaju ?: 'Warga Telah Dihapus'));
+        $namaPelaporDisplay = $surat->warga ? $surat->warga->nama_lengkap : ($surat->nama_pengaju ?: 'Warga Telah Dihapus');
 
         // Buat objek mock/wrapper yang kompatibel dengan template cetak.blade.php
         $pengaduan = (object)[

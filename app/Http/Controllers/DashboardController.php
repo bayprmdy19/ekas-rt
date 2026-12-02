@@ -262,6 +262,8 @@ class DashboardController extends Controller
      */
     public function warga()
     {
+        Administrasi::ensureSuratColumnsExist();
+
         // Jalankan evaluasi otomatis 1x24 jam
         Pengaduan::autoResolveExpiredRatings();
 
@@ -338,6 +340,8 @@ class DashboardController extends Controller
      */
     public function downloadSurat($id)
     {
+        Administrasi::ensureSuratColumnsExist();
+
         $user = Auth::user();
         $pengaduan = Pengaduan::findOrFail($id);
 
@@ -374,7 +378,7 @@ class DashboardController extends Controller
         $nomorSurat = $surat?->nomor_surat ?: sprintf("%03d/RT.009/03/%s/%s", $pengaduan->id, $bulanSekarang, date('Y'));
 
         $wargaProfile = $pengaduan->warga ?: ($pengaduan->warga_id ? null : Warga::where('nama_lengkap', $pengaduan->nama_pelapor)->first());
-        if ($pengaduan->warga_id === null && !$wargaProfile) {
+        if ($pengaduan->warga_id === null && !$wargaProfile && empty($pengaduan->nama_pelapor)) {
             $pengaduan->nama_pelapor = 'Warga Telah Dihapus';
         }
 

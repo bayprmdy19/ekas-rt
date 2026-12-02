@@ -35,8 +35,8 @@
     }
 
     $tanggalSurat = isset($pengaduan->selesai_at) && $pengaduan->selesai_at
-        ? \Carbon\Carbon::parse($pengaduan->selesai_at)->translatedFormat('d F Y')
-        : now()->translatedFormat('d F Y');
+        ? \Carbon\Carbon::parse($pengaduan->selesai_at)->locale('id')->translatedFormat('d F Y')
+        : now()->locale('id')->translatedFormat('d F Y');
     $isApproved = in_array(strtolower($pengaduan->status ?? ($surat->status ?? 'selesai')), ['selesai', 'disetujui']);
     $backRoute = (auth()->check() && auth()->user()->isAdmin()) ? route('admin.surat.index') : route('warga.dashboard');
 @endphp
@@ -139,12 +139,12 @@
             </div>
         </div>
         <!-- Garis Ganda Pembatas Kop Surat -->
-        <div class="border-b-[3px] border-slate-950"></div>
-        <div class="border-b border-slate-950 mt-[2px] mb-5"></div>
+        <div style="border-bottom: 3px solid #0f172a;"></div>
+        <div style="border-bottom: 1px solid #0f172a; margin-top: 2px; margin-bottom: 20px;"></div>
 
         <!-- JUDUL & NOMOR SURAT -->
         <div class="text-center my-5 space-y-0.5">
-            <h1 class="text-base sm:text-[17px] font-bold tracking-[0.18em] underline underline-offset-4 uppercase">
+            <h1 class="text-base sm:text-[17px] font-bold underline underline-offset-4 uppercase" style="letter-spacing: 0.18em;">
                 SURAT PENGANTAR
             </h1>
             <p class="text-[14px] font-semibold tracking-wide">
@@ -268,7 +268,7 @@
                     @endif
                 </div>
 
-                <p class="font-bold tracking-[0.2em] uppercase">( M A N S U R )</p>
+                <p class="font-bold uppercase" style="letter-spacing: 0.2em;">( M A N S U R )</p>
             </div>
         </div>
 
